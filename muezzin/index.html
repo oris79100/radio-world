@@ -394,7 +394,7 @@ function nextPrayer() {
 function renderDates() {
   var now = new Date();
   try {
-    $('hijriDate').textContent = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'Africa/Cairo'}).format(now) + ' هـ';
+    $('hijriDate').textContent = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'Africa/Cairo'}).format(now);
   } catch (e) { $('hijriDate').textContent = ''; }
   $('gregDate').textContent = new Intl.DateTimeFormat('ar-EG', {day:'numeric', month:'long', year:'numeric'}).format(now) + ' م';
 }
