@@ -1,12 +1,13 @@
-const CACHE = 'muezzin-v1';
+const CACHE = 'muezzin-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './adhan1.mp3',
-  './adhan2.mp3'
+  './4-icon-192.png',
+  './5-icon-512.png',
+  './6-icon-512-maskable.png',
+  './7-adhan1.mp3',
+  './8-adhan2.mp3'
 ];
 
 self.addEventListener('install', (e) => {
