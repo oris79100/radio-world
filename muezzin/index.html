@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مؤذن — مواقيت الصلاة</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="4-icon-192.png">
+<link rel="apple-touch-icon" href="4-icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
@@ -198,8 +198,8 @@
   <div class="field">
     <label>اختر الأذان</label>
     <select id="muezzinSel">
-      <option value="adhan1.mp3">أذان الحرم المكي</option>
-      <option value="adhan2.mp3">أذان بصوت هادئ</option>
+      <option value="7-adhan1.mp3">أذان الحرم المكي</option>
+      <option value="8-adhan2.mp3">أذان بصوت هادئ</option>
     </select>
   </div>
   <div class="switch-row">
@@ -353,7 +353,7 @@ var PRAYERS = [
 var state = {
   lat: 30.0444, lng: 31.2357, city: 'القاهرة، مصر',
   method: 'Egypt', asrFactor: 1,
-  autoAdhan: true, muted: false, muezzin: 'adhan1.mp3'
+  autoAdhan: true, muted: false, muezzin: '7-adhan1.mp3'
 };
 try {
   var saved = JSON.parse(localStorage.getItem('muezzin-settings') || '{}');
