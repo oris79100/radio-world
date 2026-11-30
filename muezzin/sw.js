@@ -1,7 +1,5 @@
-const CACHE = 'muezzin-v2';
+const CACHE = 'muezzin-v3';
 const ASSETS = [
-  './',
-  './index.html',
   './manifest.webmanifest',
   './4-icon-192.png',
   './5-icon-512.png',
@@ -24,6 +22,18 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // HTML: network first so updates show immediately, cache as offline fallback
+  if (e.request.mode === 'navigate' || e.request.destination === 'document') {
+    e.respondWith(
+      fetch(e.request).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put('./index.html', copy));
+        return res;
+      }).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+  // Assets (audio, icons, manifest): cache first
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((res) => {
       if (res.ok && new URL(e.request.url).origin === location.origin) {
