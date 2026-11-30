@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<title>راديو العالم</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#14110f;--card:#211c18;--card2:#2b2520;--ink:#f6efe6;--mute:#a89d90;--acc:#ffb347;--acc2:#ff6b4a;--ok:#7bd88f}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Naskh Arabic",sans-serif}
+body{overflow-x:hidden;min-height:100vh;padding-bottom:120px}
+header{padding:18px 16px 8px;display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:12px;background:conic-gradient(from 200deg,var(--acc),var(--acc2),var(--acc));display:grid;place-items:center;color:#14110f;font-weight:800}
+h1{font-size:20px;margin:0}
+.sub{color:var(--mute);font-size:12px}
+.controls{position:sticky;top:0;background:linear-gradient(var(--bg) 85%,transparent);padding:8px 16px 12px;z-index:5;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid #3a322b;border-radius:14px;padding:13px 14px;outline:none}
+input:focus,select:focus{border-color:var(--acc)}
+.tabs{display:flex;gap:8px}
+.tab{flex:1;padding:10px;border-radius:12px;border:1px solid #3a322b;background:transparent;color:var(--mute);font:inherit;font-size:14px}
+.tab[aria-pressed=true]{background:var(--acc);color:#14110f;border-color:var(--acc);font-weight:700}
+ul{list-style:none;margin:0;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}li{min-width:0}
+li button.st{width:100%;display:flex;align-items:center;gap:12px;text-align:start;background:var(--card);border:1px solid transparent;border-radius:16px;padding:10px 12px;color:var(--ink);font:inherit;min-height:64px}
+li.on button.st{border-color:var(--acc);background:var(--card2)}
+.ico{flex:none;width:44px;height:44px;border-radius:12px;background:var(--card2);object-fit:cover;display:grid;place-items:center;font-size:20px;overflow:hidden}
+.ico img{width:100%;height:100%;object-fit:cover}
+.meta{flex:1;min-width:0}
+.name{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.det{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.fav{flex:none;background:none;border:0;color:var(--mute);font-size:24px;padding:8px;line-height:1}
+.fav.is{color:var(--acc2)}
+.row{display:flex;align-items:center;gap:4px}
+.row button.st{flex:1}
+.msg{padding:30px 16px;text-align:center;color:var(--mute)}
+.more{margin:12px 16px;display:block;width:calc(100% - 32px);padding:13px;border-radius:14px;border:1px solid #3a322b;background:transparent;color:var(--ink);font:inherit}
+.player{position:fixed;left:0;right:0;overflow:hidden;bottom:0;background:#1b1612ee;backdrop-filter:blur(12px);border-top:1px solid #3a322b;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;z-index:10}
+.player .meta{flex:1;min-width:0}
+.play{flex:none;width:56px;height:56px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#14110f;font-size:24px;display:grid;place-items:center}
+.status{font-size:12px;color:var(--mute)}
+.status.live{color:var(--ok)}
+.status.err{color:var(--acc2)}
+.eq{display:inline-flex;gap:2px;height:12px;align-items:flex-end;margin-inline-end:6px;vertical-align:middle}
+.eq i{width:3px;background:var(--ok);animation:b .8s infinite ease-in-out;height:4px}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes b{50%{height:12px}}
+</style>
+</head>
+<body>
+<header><div class="logo">&#9835;</div><div><h1>راديو العالم</h1><div class="sub">محطات من كل دول العالم، ببلاش</div></div></header>
+<div class="controls">
+  <input id="q" type="search" placeholder="ابحث عن محطة (مثلاً: القرآن، news، jazz)" enterkeyhint="search" autocomplete="off">
+  <select id="country" aria-label="الدولة"><option value="EG">مصر</option></select>
+  <div class="tabs"><button class="tab" id="t-browse" aria-pressed="true">تصفح</button><button class="tab" id="t-fav" aria-pressed="false">المفضلة</button></div>
+</div>
+<ul id="list"></ul>
+<div id="msg" class="msg" hidden></div>
+<button id="more" class="more" hidden>عرض المزيد</button>
+<div class="player" id="player">
+  <div class="meta"><div class="name" id="p-name">اختار محطة وشغلها</div><div class="status" id="p-status">&nbsp;</div></div>
+  <button class="play" id="play" aria-label="تشغيل">&#9654;</button>
+</div>
+<audio id="audio" preload="none"></audio>
+<script>
+(function(){
+const SERVERS=["https://de1.api.radio-browser.info","https://de2.api.radio-browser.info","https://at1.api.radio-browser.info","https://nl1.api.radio-browser.info"];
+const $=id=>document.getElementById(id);
+const audio=$('audio'),list=$('list'),msg=$('msg'),moreBtn=$('more');
+const PAGE=40;
+let state={mode:'browse',offset:0,items:[],current:null,loading:false};
+let favs=[];try{favs=JSON.parse(localStorage.getItem('rw.favs')||'[]')}catch(e){}
+const saveFavs=()=>{try{localStorage.setItem('rw.favs',JSON.stringify(favs))}catch(e){}};
+let dn;try{dn=new Intl.DisplayNames(['ar'],{type:'region'})}catch(e){}
+async function api(path){
+  let err;
+  for(const s of SERVERS){
+    try{const r=await fetch(s+path);if(!r.ok)throw new Error(r.status);return await r.json()}catch(e){err=e}
+  }
+  throw err;
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function loadCountries(){
+  try{
+    const cs=await api('/json/countries?hidebroken=true');
+    cs.sort((a,b)=>b.stationcount-a.stationcount);
+    const sel=$('country');
+    const saved=localStorage.getItem('rw.cc')||'EG';
+    sel.innerHTML='<option value="">كل العالم (الأشهر)</option>'+cs.filter(c=>c.iso_3166_1&&c.stationcount>0).map(c=>{
+      let n=c.name;try{if(dn)n=dn.of(c.iso_3166_1)||n}catch(e){}
+      return `<option value="${esc(c.iso_3166_1)}">${esc(n)} (${c.stationcount})</option>`}).join('');
+    sel.value=saved;if(sel.value!==saved)sel.value='';
+  }catch(e){}
+}
+function build(offset){
+  const p=new URLSearchParams({hidebroken:'true',order:'votes',reverse:'true',limit:PAGE,offset:offset,is_https:'true'});
+  const q=$('q').value.trim(),cc=$('country').value;
+  if(q)p.set('name',q);
+  if(cc)p.set('countrycode',cc);
+  return '/json/stations/search?'+p.toString();
+}
+function show(items,append){
+  if(!append)list.innerHTML='';
+  const frag=items.map(s=>{
+    const isFav=favs.some(f=>f.stationuuid===s.stationuuid);
+    const on=state.current&&state.current.stationuuid===s.stationuuid;
+    const tags=(s.tags||'').split(',').slice(0,2).filter(Boolean).join(' · ');
+    const place=[s.country,tags,s.bitrate?s.bitrate+'k':''].filter(Boolean).join(' · ');
+    const icon=s.favicon&&/^https:/.test(s.favicon)?`<img src="${esc(s.favicon)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
+    return `<li class="${on?'on':''}" data-id="${esc(s.stationuuid)}"><div class="row"><button class="st"><span class="ico">${icon||'&#128251;'}</span><span class="meta"><div class="name">${esc(s.name.trim())}</div><div class="det">${esc(place)}</div></span></button><button class="fav ${isFav?'is':''}" aria-label="مفضلة">${isFav?'&#9829;':'&#9825;'}</button></div></li>`}).join('');
+  list.insertAdjacentHTML('beforeend',frag);
+}
+const byId=id=>state.items.find(s=>s.stationuuid===id)||favs.find(s=>s.stationuuid===id);
+async function load(append){
+  if(state.loading)return;
+  if(state.mode==='fav'){state.items=favs.slice();show(state.items,false);moreBtn.hidden=true;msg.hidden=favs.length>0;msg.textContent='لسه مضفتش محطات للمفضلة. اضغط على القلب جنب أي محطة.';return}
+  state.loading=true;
+  if(!append){state.offset=0;state.items=[];list.innerHTML='';msg.hidden=false;msg.textContent='بحمّل المحطات...'}
+  moreBtn.hidden=true;
+  try{
+    const items=await api(build(state.offset));
+    state.items=state.items.concat(items);
+    show(items,append);
+    msg.hidden=state.items.length>0;
+    if(!state.items.length)msg.textContent='مفيش نتايج. جرّب كلمة تانية أو دولة تانية.';
+    moreBtn.hidden=items.length<PAGE;
+  }catch(e){msg.hidden=false;msg.textContent='مقدرتش أحمّل المحطات. اتأكد من النت وجرّب تاني.'}
+  state.loading=false;
+}
+function setStatus(t,c){const s=$('p-status');s.className='status '+(c||'');s.innerHTML=t||'&nbsp;'}
+function mark(){document.querySelectorAll('#list li').forEach(li=>li.classList.toggle('on',!!state.current&&li.dataset.id===state.current.stationuuid))}
+function playStation(s){
+  state.current=s;$('p-name').textContent=s.name.trim();mark();
+  setStatus('بيتصل...');
+  audio.src=s.url_resolved||s.url;audio.play().catch(()=>{});
+  try{fetch(SERVERS[0]+'/json/url/'+s.stationuuid).catch(()=>{})}catch(e){}
+  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:s.name.trim(),artist:s.country||'راديو العالم'});navigator.mediaSession.setActionHandler('play',()=>audio.play());navigator.mediaSession.setActionHandler('pause',()=>audio.pause())}catch(e){}}
+}
+audio.addEventListener('playing',()=>{setStatus('<span class="eq"><i></i><i></i><i></i></span>شغّال دلوقتي','live');$('play').innerHTML='&#10074;&#10074;'});
+audio.addEventListener('waiting',()=>setStatus('بيحمّل...'));
+audio.addEventListener('pause',()=>{if(state.current&&!audio.error){setStatus('واقف');}$('play').innerHTML='&#9654;'});
+audio.addEventListener('error',()=>{setStatus('المحطة دي مش شغالة دلوقتي، جرّب غيرها','err');$('play').innerHTML='&#9654;'});
+$('play').onclick=()=>{if(!state.current)return;if(audio.paused){if(audio.error||!audio.src){playStation(state.current)}else audio.play().catch(()=>{})}else audio.pause()};
+list.addEventListener('click',e=>{
+  const li=e.target.closest('li');if(!li)return;
+  const s=byId(li.dataset.id);if(!s)return;
+  if(e.target.closest('.fav')){
+    const i=favs.findIndex(f=>f.stationuuid===s.stationuuid);
+    if(i>=0)favs.splice(i,1);else favs.push(s);
+    saveFavs();
+    if(state.mode==='fav')load();else{const b=li.querySelector('.fav');b.classList.toggle('is',i<0);b.innerHTML=i<0?'&#9829;':'&#9825;'}
+    return}
+  playStation(s)});
+let t;$('q').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{setMode('browse');load()},400)});
+$('country').addEventListener('change',()=>{try{localStorage.setItem('rw.cc',$('country').value)}catch(e){}setMode('browse');load()});
+moreBtn.onclick=()=>{state.offset+=PAGE;load(true)};
+function setMode(m){state.mode=m;$('t-browse').setAttribute('aria-pressed',m==='browse');$('t-fav').setAttribute('aria-pressed',m==='fav')}
+$('t-browse').onclick=()=>{setMode('browse');load()};
+$('t-fav').onclick=()=>{setMode('fav');load()};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+loadCountries().then(()=>load());
+})();
+</script>
+</body>
+</html>
