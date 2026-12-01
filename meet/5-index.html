@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>لمّتنا - فيديو شات عشوائي</title>
+<meta name="theme-color" content="#111827">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#111827;color:#f9fafb;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.hidden{display:none!important}
+.btn{border-radius:12px;padding:14px;font-weight:700;font-size:17px;background:#10b981;color:#052e22;width:100%}
+.btn.sec{background:#374151;color:#f9fafb}.btn.red{background:#dc2626;color:#fff}
+#gate,#home{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;gap:14px;text-align:center}
+#gate{background:#111827;z-index:20}
+.card{width:100%;max-width:400px;background:#1f2937;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;text-align:start;line-height:1.7;font-size:14.5px}
+.card h2{font-size:18px}
+.card li{margin-inline-start:18px}
+.logo{width:70px;height:70px;border-radius:20px;background:#10b981;display:grid;place-items:center}
+h1{font-size:30px}.sub{color:#9ca3af;max-width:340px;line-height:1.6}
+label{display:flex;gap:10px;align-items:flex-start;font-size:14.5px}
+label input{width:20px;height:20px;margin-top:3px;accent-color:#10b981}
+#chatv{position:fixed;inset:0;display:flex;flex-direction:column}
+#stage{flex:1;position:relative;min-height:0;background:#000}
+#remote{width:100%;height:100%;object-fit:cover;background:#0b1220}
+#me{position:absolute;bottom:12px;inset-inline-start:12px;width:96px;height:128px;object-fit:cover;border-radius:12px;border:2px solid #10b981;background:#1f2937;transform:scaleX(-1)}
+#status{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font-size:18px;background:rgba(11,18,32,.88)}
+#status .sp{width:34px;height:34px;border:4px solid #374151;border-top-color:#10b981;border-radius:50%;animation:s 1s linear infinite;margin:0 auto 12px}
+@keyframes s{to{transform:rotate(360deg)}}
+#tbar{position:absolute;top:0;inset-inline:0;padding:8px 12px;display:flex;justify-content:space-between;font-size:12.5px;background:linear-gradient(#000a,transparent);gap:8px}
+#msgs{position:absolute;bottom:8px;inset-inline-end:8px;width:55%;max-height:34%;overflow:auto;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.m{background:rgba(0,0,0,.6);padding:4px 9px;border-radius:9px;font-size:13px;word-break:break-word}
+#bar{display:flex;gap:8px;padding:10px 10px calc(12px + env(safe-area-inset-bottom));background:#0b1220;align-items:center}
+.cb{width:46px;height:46px;border-radius:50%;background:#374151;font-size:20px;flex:none;display:grid;place-items:center}
+.cb.off{background:#dc2626}
+#next{flex:1;height:46px;border-radius:23px;font-weight:800;font-size:17px;background:#10b981;color:#052e22}
+#cin{display:flex;gap:6px;padding:0 10px 8px;background:#0b1220}
+#cin input{flex:1;background:#111827;border:1px solid #374151;border-radius:10px;padding:9px 12px;color:#fff;font:inherit}
+#dlg{position:fixed;inset:0;background:#000b;z-index:30;display:grid;place-items:center;padding:20px}
+#toast{position:fixed;top:50px;left:50%;transform:translateX(-50%);background:#374151;padding:8px 16px;border-radius:999px;font-size:14px;z-index:40;max-width:90%;text-align:center}
+a{color:#34d399}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="logo"><svg width="44" height="44" viewBox="0 0 64 64"><rect x="6" y="16" width="34" height="32" rx="7" fill="#fff"/><path d="M44 28l14-9v26l-14-9z" fill="#fff"/></svg></div>
+  <h1>لمّتنا</h1>
+  <div class="card">
+    <h2>تنبيه أمان وشروط الاستخدام</h2>
+    <ul>
+      <li>الموقع للي عمره <b>18 سنة أو أكتر</b> بس.</li>
+      <li>هتتكلم فيديو مع <b>غرباء</b> مش مراجَعين. ممنوع العري والتحرش والإساءة والكراهية وأي محتوى عن الأطفال. المخالف بيتحظر.</li>
+      <li>مفيش تسجيل ولا تخزين للفيديو ولا للمحادثة عندنا. الاتصال مباشر بين الجهازين. بس اللي قدامك ممكن يسجّل شاشته، فماتقولش بياناتك الشخصية.</li>
+      <li>مفيش مراقبة مركزية. إنت اللي بتتحكم: زر "بلّغ" و"احظر" و"التالي" متاحين دايمًا.</li>
+      <li>عنوان الشبكة (IP) بيظهر تقنيًا للطرف التاني في اتصال الفيديو المباشر.</li>
+    </ul>
+    <label><input type="checkbox" id="c18"> أنا عمري 18 سنة أو أكتر</label>
+    <label><input type="checkbox" id="cterms"> قريت الشروط ووافق عليها</label>
+    <button class="btn" id="agree" disabled style="opacity:.5">موافق وكمّل</button>
+  </div>
+</div>
+
+<div id="home" class="hidden">
+  <div class="logo"><svg width="44" height="44" viewBox="0 0 64 64"><rect x="6" y="16" width="34" height="32" rx="7" fill="#fff"/><path d="M44 28l14-9v26l-14-9z" fill="#fff"/></svg></div>
+  <h1>لمّتنا</h1>
+  <p class="sub">دوس ابدأ وهتتوصّل فورًا بحد أونلاين دلوقتي، وتقدر تعدّي للي بعده في أي لحظة.</p>
+  <div class="card" style="text-align:center">
+    <button class="btn" id="start">ابدأ المحادثة 🎥</button>
+    <a href="room/" class="btn sec" style="text-decoration:none;display:block;color:#f9fafb">غرفة خاصة بكود مع صحابك</a>
+  </div>
+  <p class="sub" style="font-size:12.5px">الكاميرا والميكروفون هيتطلبوا بإذنك. لازم يكون فيه ناس تانية بتدوّر في نفس اللحظة عشان يحصل توصيل.</p>
+</div>
+
+<div id="chatv" class="hidden">
+  <div id="stage">
+    <video id="remote" autoplay playsinline></video>
+    <video id="me" autoplay playsinline muted></video>
+    <div id="tbar"><span id="who"></span><span>🔒 مفيش تسجيل</span></div>
+    <div id="msgs"></div>
+    <div id="status"><div><div class="sp"></div><div id="stxt">بدوّر على حد...</div></div></div>
+  </div>
+  <div id="cin"><input id="ci" placeholder="اكتب رسالة" maxlength="300"><button class="btn" id="cs" style="width:auto;padding:9px 16px">ابعت</button></div>
+  <div id="bar">
+    <button class="cb" id="bmic">🎤</button>
+    <button class="cb" id="bcam">📷</button>
+    <button id="next">التالي ⏭</button>
+    <button class="cb" id="breport" title="بلّغ">🚩</button>
+    <button class="cb red" id="bstop" title="خروج" style="background:#dc2626">⏹</button>
+  </div>
+</div>
+<div id="toast" class="hidden"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const N=24, SLOT='lamtena-slot-', ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},
+ {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]};
+const uid=localStorage.getItem('lm_uid')||(()=>{const u=Math.random().toString(36).slice(2,12);localStorage.setItem('lm_uid',u);return u})();
+const blocked=()=>JSON.parse(localStorage.getItem('lm_blocked')||'[]');
+function toast(t,ms=2500){const e=$('toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),ms)}
+
+/* 18+ gate */
+function gateOK(){return localStorage.getItem('lm_18')==='1'}
+function chk(){const ok=$('c18').checked&&$('cterms').checked;$('agree').disabled=!ok;$('agree').style.opacity=ok?1:.5}
+$('c18').onchange=$('cterms').onchange=chk;
+$('agree').onclick=()=>{localStorage.setItem('lm_18','1');$('gate').classList.add('hidden');$('home').classList.remove('hidden')};
+if(gateOK()){$('gate').classList.add('hidden');$('home').classList.remove('hidden')}
+
+let local,rawCam,rawMic,peer,slotPeer,slotIdx=-1,state='idle',gen=0,remote=null; // remote={id,uid,call,conn}
+let scanTimer;const scanDec={};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function setStatus(t,show=true){$('stxt').textContent=t;$('status').classList.toggle('hidden',!show)}
+function addMsg(who,t){const m=document.createElement('div');m.className='m';m.textContent=who+': '+t;$('msgs').appendChild(m);$('msgs').scrollTop=1e9;setTimeout(()=>m.remove(),20000)}
+
+function avatarTrack(){const c=document.createElement('canvas');c.width=320;c.height=240;const x=c.getContext('2d');x.fillStyle='#1f2937';x.fillRect(0,0,320,240);x.fillStyle='#10b981';x.beginPath();x.arc(160,110,50,0,7);x.fill();return c.captureStream(2).getVideoTracks()[0]}
+function silentTrack(){const A=window.AudioContext||window.webkitAudioContext;const ac=new A();const d=ac.createMediaStreamDestination();const o=ac.createOscillator();const g=ac.createGain();g.gain.value=0;o.connect(g);g.connect(d);o.start();return d.stream.getAudioTracks()[0]}
+const gum=c=>Promise.race([navigator.mediaDevices.getUserMedia(c),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),15000))]);
+
+$('start').onclick=async()=>{
+  $('home').classList.add('hidden');$('chatv').classList.remove('hidden');setStatus('بطلب إذن الكاميرا والميكروفون...');
+  const tr=[];
+  try{const s=await gum({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:{echoCancellation:true,noiseSuppression:true}});s.getTracks().forEach(t=>tr.push(t));rawCam=s.getVideoTracks()[0];rawMic=s.getAudioTracks()[0]}
+  catch(e){setStatus('لازم تسمح بالكاميرا والميكروفون عشان تتكلم. اسمح من إعدادات المتصفح وحاول تاني.');$('next').textContent='حاول تاني';$('next').onclick=()=>location.reload();return}
+  local=new MediaStream(tr);$('me').srcObject=local;
+  peer=new Peer('lamtena-u-'+Math.random().toString(36).slice(2,10),{config:ICE,debug:0});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){const m=/lamtena-slot-\d+/.exec(e.message||'');if(m&&scanDec[m[0]])scanDec[m[0]]()}else console.warn(e.type)});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('call',call=>{
+    if(state!=='matching'||!remote||call.peer!==remote.id){call.close();return}
+    call.answer(local);attach(call);
+  });
+  peer.on('connection',c=>{ // either a seeker's request to my slot (handled on slotPeer) or chat conn from the matched user
+    c.on('data',d=>onData(c,d));
+  });
+  peer.on('open',()=>{$('next').onclick=next;search()});
+};
+
+function onData(c,d){
+  if(d.t==='chat'&&remote&&c.peer===remote.id){addMsg('هو',String(d.m).slice(0,300))}
+  else if(d.t==='bye'&&remote&&c.peer===remote.id){toast('الطرف التاني مشي');next(true)}
+}
+
+async function search(){
+  const my=++gen;state='searching';setStatus('بدوّر على حد أونلاين...');cleanupRemote();
+  for(let round=0;round<1000&&my===gen;round++){
+    const r=await scan(my,N);              // look for someone already waiting
+    if(my!==gen)return;
+    if(r){await connectTo(r.conn,r.id,my);if(state==='connected'||my!==gen)return;continue}
+    await waitInSlot(my);                  // nobody waiting: become the one who waits
+    if(my!==gen||state==='connected'||state==='matching')return;
+  }
+}
+/* try every slot below limit; returns {conn,id} of the first live waiter */
+function scan(my,limit){
+  return new Promise(res=>{
+    const ids=[...Array(limit).keys()].filter(i=>i!==slotIdx).sort(()=>Math.random()-.5);
+    let done=false,pending=ids.length;const opened=[];
+    if(!pending)return res(null);
+    const fin=v=>{if(!done){done=true;res(v)}};
+    ids.forEach(i=>{const id=SLOT+i;const c=peer.connect(id,{reliable:true,serialization:'json'});let settled=false;
+      const dec=()=>{if(!settled){settled=true;if(--pending===0)setTimeout(()=>fin(null),50)}};
+      c.on('open',()=>{if(done||my!==gen){c.close();return dec()}fin({conn:c,id});settled=true});
+      scanDec[id]=dec;c.on('error',dec);setTimeout(()=>{if(!settled&&!done){try{c.close()}catch(e){}dec()}},10000)});
+  });
+}
+async function connectTo(c,slotId,my){
+  // ask the waiter to match with me; it answers ok (with its real peer id) or no
+  const ans=await new Promise(res=>{const t=setTimeout(()=>res(null),5000);c.on('data',d=>{if(d.t==='ok'||d.t==='no'){clearTimeout(t);res(d)}});c.send({t:'req',uid,id:peer.id})});
+  try{c.close()}catch(e){}
+  if(!ans||ans.t!=='ok'||my!==gen)return;
+  if(blocked().includes(ans.uid)){return}
+  remote={id:ans.id,uid:ans.uid};state='matching';setStatus('لقيت حد، بوصّل...');
+  const call=peer.call(ans.id,local);if(!call){state='searching';remote=null;return}
+  attach(call);
+  setTimeout(()=>{if(state==='matching'&&remote&&remote.call===call){next(true)}},20000);
+}
+function waitInSlot(my){
+  return new Promise(async res=>{
+    // claim a free slot
+    const order=[...Array(N).keys()].sort(()=>Math.random()-.5);
+    let sp=null,idx=-1;
+    for(const i of order){
+      sp=await new Promise(r=>{const p=new Peer(SLOT+i,{config:ICE,debug:0});let ok=false;
+        p.on('open',()=>{ok=true;r(p)});p.on('error',e=>{if(!ok){try{p.destroy()}catch(x){}r(null)}});setTimeout(()=>{if(!ok){try{p.destroy()}catch(x){}r(null)}},6000)});
+      if(my!==gen){if(sp)sp.destroy();return res()}
+      if(sp){idx=i;break}
+    }
+    if(!sp)return res();
+    if(state!=='searching'||my!==gen){try{sp.destroy()}catch(e){}return res()}
+    slotPeer=sp;slotIdx=idx;
+    sp.on('connection',c=>{
+      c.on('data',d=>{
+        if(d.t!=='req')return;
+        if(state!=='searching'||blocked().includes(d.uid)){c.send({t:'no'});return}
+        remote={id:d.id,uid:d.uid};state='matching';setStatus('لقيت حد، بوصّل...');
+        c.send({t:'ok',uid,id:peer.id});releaseSlot();
+        setTimeout(()=>{if(state==='matching'&&remote&&!remote.call){next(true)}},20000);
+        res();
+      });
+    });
+    // while waiting, periodically look at lower slots so two waiters can find each other
+    const tick=async()=>{
+      if(my!==gen||state!=='searching'||slotIdx<0)return;
+      const r=await scan(my,slotIdx);
+      if(my!==gen||state!=='searching'||slotIdx<0){if(r)try{r.conn.close()}catch(e){}return}
+      if(r){releaseSlot();await connectTo(r.conn,r.id,my);res();return}
+      scanTimer=setTimeout(tick,3500);
+    };
+    scanTimer=setTimeout(tick,2500);
+  });
+}
+function releaseSlot(){clearTimeout(scanTimer);if(slotPeer){try{slotPeer.destroy()}catch(e){}slotPeer=null}slotIdx=-1}
+
+function attach(call){
+  remote.call=call;
+  call.on('stream',s=>{$('remote').srcObject=s;$('remote').play().catch(()=>{});state='connected';setStatus('',false);$('who').textContent='متوصل مع شخص غريب';
+     if(!remote.conn){remote.conn=peer.connect(remote.id,{reliable:true});remote.conn.on('data',d=>onData(remote.conn,d))}});
+  call.on('close',()=>{if(remote&&remote.call===call&&state==='connected'){toast('المكالمة خلصت');next(true)}});
+  const iv=setInterval(()=>{const pc=call.peerConnection;if(!pc||!remote||remote.call!==call){clearInterval(iv);return}if(['failed','closed'].includes(pc.iceConnectionState)){clearInterval(iv);toast('الاتصال فشل، بدوّر على حد تاني');next(true)}},1500);
+}
+function cleanupRemote(){
+  if(remote){try{remote.conn&&remote.conn.open&&remote.conn.send({t:'bye'})}catch(e){}try{remote.call&&remote.call.close()}catch(e){}try{remote.conn&&remote.conn.close()}catch(e){}}
+  remote=null;$('remote').srcObject=null;$('msgs').innerHTML='';$('who').textContent='';releaseSlot();
+}
+function next(silent){gen++;state='idle';cleanupRemote();search()}
+$('next').onclick=next;
+
+function sendChat(){const v=$('ci').value.trim();if(!v||!remote||!remote.conn||!remote.conn.open)return;$('ci').value='';addMsg('أنا',v);remote.conn.send({t:'chat',m:v})}
+$('cs').onclick=sendChat;$('ci').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
+$('bmic').onclick=()=>{if(!rawMic)return;rawMic.enabled=!rawMic.enabled;$('bmic').classList.toggle('off',!rawMic.enabled);$('bmic').textContent=rawMic.enabled?'🎤':'🔇'};
+$('bcam').onclick=()=>{if(!rawCam)return;rawCam.enabled=!rawCam.enabled;$('bcam').classList.toggle('off',!rawCam.enabled)};
+$('bstop').onclick=()=>{gen++;cleanupRemote();try{peer.destroy()}catch(e){}local&&local.getTracks().forEach(t=>t.stop());location.reload()};
+
+/* report + block */
+$('breport').onclick=()=>{
+  if(!remote||state!=='connected'){toast('مفيش حد متوصل دلوقتي');return}
+  const d=document.createElement('div');d.id='dlg';
+  d.innerHTML='<div class="card"><h2>بلّغ أو احظر</h2><p>هيتحظر الشخص ده ومش هيظهرلك تاني على جهازك، وهنوصلك لحد جديد.</p><button class="btn red" data-r="عري أو محتوى جنسي">عري / محتوى جنسي</button><button class="btn red" data-r="تحرش أو إساءة">تحرش / إساءة</button><button class="btn red" data-r="قاصر">شكله تحت 18 سنة</button><button class="btn sec" data-r="حظر فقط">احظر بس</button><button class="btn sec" id="cx">إلغاء</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('#cx').onclick=()=>d.remove();
+  d.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const u=remote&&remote.uid;if(u){const l=blocked();l.push(u);localStorage.setItem('lm_blocked',JSON.stringify(l.slice(-500)))}
+    const rep=JSON.parse(localStorage.getItem('lm_reports')||'[]');rep.push({r:b.dataset.r,t:Date.now()});localStorage.setItem('lm_reports',JSON.stringify(rep.slice(-100)));
+    d.remove();toast('اتحظر. لو فيه خطر حقيقي بلّغ الجهات المختصة');next(true)});
+};
+addEventListener('beforeunload',()=>{try{peer&&peer.destroy()}catch(e){}});
+</script>
+</body>
+</html>
