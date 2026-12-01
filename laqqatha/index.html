@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f3d3e">
+<title>لقّطها - لعبة الكلمات المستخبية</title>
+<style>
+:root{--bg1:#0f3d3e;--bg2:#175e5a;--gold:#f6c453;--sand:#fff4d6;--ink:#2b2114;--rose:#e0566b;--ok:#2fb36d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:linear-gradient(160deg,var(--bg1),var(--bg2));color:#fff;font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif;overflow-x:hidden}
+body{display:flex;justify-content:center}
+#app{width:100%;max-width:480px;min-height:100%;padding:12px 14px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;position:relative}
+.screen{display:none;flex-direction:column;gap:12px;flex:1}
+.screen.on{display:flex}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+.logo{text-align:center;margin-top:10px}
+.logo svg{width:150px;height:150px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}
+.logo h1{margin:4px 0 0;font-size:54px;color:var(--gold);text-shadow:0 3px 0 #8a5a12,0 8px 16px rgba(0,0,0,.35);letter-spacing:0}
+.logo p{margin:4px 0 0;color:#cfe9e4;font-size:16px}
+.btn{background:linear-gradient(#ffd877,#f0b030);color:#4a2e05;font-weight:800;font-size:20px;padding:14px 18px;border-radius:18px;box-shadow:0 5px 0 #a8730f,0 10px 18px rgba(0,0,0,.3);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a8730f}
+.btn.sec{background:linear-gradient(#2e8279,#206a62);color:#fff;box-shadow:0 5px 0 #0c3b37,0 10px 18px rgba(0,0,0,.3)}
+.btn.sm{font-size:15px;padding:9px 12px;border-radius:14px}
+.row{display:flex;gap:8px;align-items:center}
+.sp{flex:1}
+.top{display:flex;align-items:center;gap:8px}
+.chip{background:rgba(255,255,255,.14);border-radius:14px;padding:6px 12px;font-weight:700;font-size:15px}
+.title{font-size:20px;font-weight:800;color:var(--gold);text-align:center}
+.sub{text-align:center;color:#cfe9e4;font-size:14px;margin-top:-6px}
+.levels{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;overflow:auto}
+.lv{background:rgba(255,255,255,.1);border-radius:18px;padding:12px;text-align:center;position:relative;border:2px solid transparent}
+.lv b{display:block;font-size:17px}
+.lv small{color:#cfe9e4}
+.lv .st{color:var(--gold);letter-spacing:2px;min-height:18px}
+.lv.lock{opacity:.45}
+.lv.done{border-color:var(--ok)}
+.lv .emo{font-size:30px}
+#board{position:relative;width:100%;aspect-ratio:1;background:var(--sand);border-radius:20px;padding:8px;box-shadow:0 8px 0 #c9a85a,0 14px 24px rgba(0,0,0,.35);touch-action:none;user-select:none;-webkit-user-select:none}
+#grid{display:grid;width:100%;height:100%;direction:ltr;position:relative;z-index:2}
+.c{display:flex;align-items:center;justify-content:center;color:var(--ink);font-weight:800;font-size:clamp(18px,6.4vw,30px);border-radius:50%;transition:background .12s,color .12s,transform .12s;position:relative;z-index:2}
+.c.sel{background:var(--gold);color:#3a2503;transform:scale(1.12)}
+.c.found{background:var(--fc,#8fd9b0);color:#143d28}
+.c.hint{animation:pl .5s 4 alternate;background:#ffb3bf}
+@keyframes pl{to{transform:scale(1.3);background:#ff7a90}}
+#words{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.w{background:rgba(255,255,255,.14);padding:6px 12px;border-radius:12px;font-weight:700;font-size:17px}
+.w.ok{background:var(--ok);text-decoration:line-through;text-decoration-thickness:2px}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd877,#f0b030);transition:width .3s}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+.modal.on{display:flex}
+.card{background:var(--sand);color:var(--ink);border-radius:26px;padding:22px;text-align:center;max-width:380px;width:100%;animation:pop .3s}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.card h2{margin:0 0 6px;font-size:30px;color:#a8530f}
+.card .stars{font-size:38px;color:#e9a60d;margin:6px 0}
+.card p{margin:6px 0 14px;font-size:17px}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#1c1c1c;color:#fff;padding:9px 16px;border-radius:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.on{opacity:1}
+.foot{text-align:center;color:#9fc7c0;font-size:12px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div class="screen on" id="home">
+  <div class="logo">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="92" fill="#fff4d6"/>
+      <circle cx="100" cy="100" r="92" fill="none" stroke="#f6c453" stroke-width="8"/>
+      <path d="M30 150 L100 40 L170 150 Z" fill="#f0b030"/>
+      <path d="M100 40 L170 150 L100 150 Z" fill="#d99517"/>
+      <rect x="45" y="128" width="30" height="30" rx="7" fill="#175e5a"/>
+      <rect x="85" y="128" width="30" height="30" rx="7" fill="#e0566b"/>
+      <rect x="125" y="128" width="30" height="30" rx="7" fill="#0f3d3e"/>
+      <text x="60" y="151" font-size="22" font-weight="900" text-anchor="middle" fill="#fff" font-family="Tahoma,Arial">ل</text>
+      <text x="100" y="151" font-size="22" font-weight="900" text-anchor="middle" fill="#fff" font-family="Tahoma,Arial">ق</text>
+      <text x="140" y="151" font-size="22" font-weight="900" text-anchor="middle" fill="#fff" font-family="Tahoma,Arial">ط</text>
+      <circle cx="100" cy="82" r="9" fill="#fff4d6"/><circle cx="100" cy="82" r="4" fill="#0f3d3e"/>
+    </svg>
+    <h1>لقّطها</h1>
+    <p>دوّر على الكلمات المستخبية يا باشا</p>
+  </div>
+  <div class="sp"></div>
+  <button class="btn" id="playBtn">يلا نلعب</button>
+  <button class="btn sec" id="levelsBtn">المراحل</button>
+  <button class="btn sec" id="howBtn">إزاي ألعب؟</button>
+  <div class="foot">لعبة مصرية بالكامل. الكلمات من لسان الشارع المصري.</div>
+</div>
+
+<div class="screen" id="levels">
+  <div class="top"><button class="btn sm sec" data-go="home">رجوع</button><div class="sp"></div><span class="chip" id="totStars">⭐ ٠</span></div>
+  <div class="title">اختار مرحلتك</div>
+  <div class="levels" id="lvGrid"></div>
+</div>
+
+<div class="screen" id="game">
+  <div class="top">
+    <button class="btn sm sec" data-go="levels">المراحل</button>
+    <div class="sp"></div>
+    <span class="chip" id="timer">⏱ ٠:٠٠</span>
+  </div>
+  <div class="title" id="gTitle"></div>
+  <div class="sub" id="gSub">اسحب صباعك على الحروف عشان تلقّط الكلمة</div>
+  <div class="bar"><i id="prog"></i></div>
+  <div id="board"><div id="grid"></div></div>
+  <div id="words"></div>
+  <div class="row">
+    <button class="btn sm" id="hintBtn">💡 ساعدني (٣)</button>
+    <div class="sp"></div>
+    <button class="btn sm sec" id="resetBtn">من الأول</button>
+  </div>
+</div>
+
+<div class="screen" id="how">
+  <div class="top"><button class="btn sm sec" data-go="home">رجوع</button></div>
+  <div class="title">إزاي ألعب؟</div>
+  <div class="card" style="text-align:right;max-width:none">
+    <p>١. كل مرحلة ليها موضوع، وتحت الجدول هتلاقي الكلمات المطلوبة.</p>
+    <p>٢. الكلمات مستخبية في الجدول: يمين لشمال، فوق لتحت، ومنحرفة كمان.</p>
+    <p>٣. حط صباعك على أول حرف واسحب لآخر حرف. لو صح، الكلمة هتتلوّن.</p>
+    <p>٤. لو اتلخبطت دوس "ساعدني" وهتنوّر لك أول حرف من كلمة. معاك ٣ مرات في كل مرحلة.</p>
+    <p>٥. كل ما تخلص بسرعة وبمساعدات أقل، تاخد نجوم أكتر.</p>
+  </div>
+</div>
+
+</div>
+
+<div class="modal" id="win"><div class="card">
+  <h2 id="wTitle">برافو يا معلم!</h2>
+  <div class="stars" id="wStars">⭐⭐⭐</div>
+  <p id="wMsg"></p>
+  <div class="row"><button class="btn sec sm" id="wLevels">المراحل</button><div class="sp"></div><button class="btn" id="wNext">اللي بعدها</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+var L=[
+{n:"أكل بلدي",e:"🍲",w:["فول","طعمية","كشري","محشي","ملوخية","فطير","كنافة","بسبوسة"],s:7},
+{n:"في الشارع",e:"🚌",w:["كمسري","موقف","كوبري","عربية","ترماي","مترو","سواق","رصيف"],s:7},
+{n:"قعدة القهوة",e:"☕",w:["شيشة","كنكة","شاي","نعناع","سكر","ترمس","كوباية","طاولة"],s:7},
+{n:"كلام مصري",e:"💬",w:["ازيك","يلا","معلش","خلاص","كده","دلوقتي","برضو","اوي"],s:7},
+{n:"الحارة",e:"🏘️",w:["بقال","فرن","عيش","جيران","بلكونة","سطوح","ترعة","حارة"],s:7},
+{n:"ليلة الفرح",e:"💃",w:["زغروطة","عريس","فرح","زفة","طبلة","كوشة","شبكة","مهر"],s:8},
+{n:"الكورة",e:"⚽",w:["كورة","ماتش","جون","ملعب","حكم","جمهور","ركنية","صافرة"],s:8},
+{n:"بلدنا مصر",e:"🇪🇬",w:["نيل","هرم","قاهرة","اسوان","اقصر","سينا","دلتا","دمياط"],s:8},
+{n:"رمضان كريم",e:"🌙",w:["فانوس","كحك","مدفع","سحور","فطار","ياميش","عيدية","قطايف"],s:8},
+{n:"سوق الخضار",e:"🍅",w:["بطيخ","مانجا","جوافة","عنب","خيار","طماطم","بامية","باذنجان"],s:8},
+{n:"المدرسة",e:"🎒",w:["كراسة","مدرسة","مدرس","امتحان","جدول","فصل","سبورة","طابور"],s:8},
+{n:"في البيت",e:"🏠",w:["كنبة","سرير","بوتاجاز","ثلاجة","غسالة","شباك","سجادة","مطبخ"],s:9}
+];
+var COL=["#8fd9b0","#ffd877","#9ec9ff","#f7a8c4","#c9b2ff","#ffb68a","#86e0e0","#d3e58a"];
+var $=function(i){return document.getElementById(i)};
+var AR=function(n){return String(n).replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d]})};
+var save=JSON.parse(localStorage.getItem("laqqatha")||"{}");save.stars=save.stars||{};
+function persist(){localStorage.setItem("laqqatha",JSON.stringify(save))}
+function show(id){document.querySelectorAll(".screen").forEach(function(s){s.classList.toggle("on",s.id===id)});if(id==="levels")buildLevels();if(id!=="game")stopTimer()}
+document.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){show(b.dataset.go)}});
+function toast(t){var x=$("toast");x.textContent=t;x.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(function(){x.classList.remove("on")},1400)}
+
+/* seeded random */
+function rng(seed){var a=seed*2654435761>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var FILL="ابتثجحخدذرزسشصضطظعغفقكلمنهوي";
+var DIRS=[[0,-1],[1,0],[1,-1],[1,1],[-1,0],[0,1]]; /* [dr,dc]; first is right-to-left */
+function build(lv){
+  var N=L[lv].s,R=rng(lv+11),ws=L[lv].w.slice().sort(function(a,b){return b.length-a.length}),g,pl,ok=false,tries=0;
+  while(!ok&&tries<200){
+    tries++;g=[];for(var i=0;i<N;i++){g.push(new Array(N).fill(""))}pl=[];ok=true;
+    for(var k=0;k<ws.length;k++){
+      var w=ws[k],ch=w.split(""),done=false;
+      for(var t=0;t<300&&!done;t++){
+        var d=DIRS[Math.floor(R()*(k<3?4:DIRS.length))],r=Math.floor(R()*N),c=Math.floor(R()*N);
+        var er=r+d[0]*(ch.length-1),ec=c+d[1]*(ch.length-1);
+        if(er<0||er>=N||ec<0||ec>=N)continue;
+        var fit=true;for(var j=0;j<ch.length;j++){var x=g[r+d[0]*j][c+d[1]*j];if(x&&x!==ch[j]){fit=false;break}}
+        if(!fit)continue;
+        var cells=[];for(j=0;j<ch.length;j++){g[r+d[0]*j][c+d[1]*j]=ch[j];cells.push([r+d[0]*j,c+d[1]*j])}
+        pl.push({w:w,cells:cells});done=true;
+      }
+      if(!done){ok=false;break}
+    }
+  }
+  for(var a=0;a<N;a++)for(var b=0;b<N;b++)if(!g[a][b])g[a][b]=FILL[Math.floor(R()*FILL.length)];
+  return {N:N,g:g,pl:pl};
+}
+
+var cur=0,P=null,found={},hints=3,t0=0,tick=null,usedHints=0,cells=[];
+function buildLevels(){
+  var box=$("lvGrid");box.innerHTML="";var tot=0;
+  L.forEach(function(l,i){
+    var s=save.stars[i]||0;tot+=s;
+    var unlocked=i===0||(save.stars[i-1]||0)>0;
+    var d=document.createElement("button");d.className="lv"+(unlocked?"":" lock")+(s?" done":"");
+    d.innerHTML='<div class="emo">'+l.e+'</div><b>'+l.n+'</b><div class="st">'+(s?"⭐".repeat(s):"")+'</div><small>مرحلة '+AR(i+1)+'</small>';
+    d.onclick=function(){if(!unlocked){toast("خلّص اللي قبلها الأول يا باشا 🔒");return}start(i)};
+    box.appendChild(d);
+  });
+  $("totStars").textContent="⭐ "+AR(tot);
+}
+function start(i){
+  cur=i;P=build(i);found={};hints=3;usedHints=0;
+  $("gTitle").textContent=L[i].e+" "+L[i].n;
+  $("hintBtn").textContent="💡 ساعدني (٣)";
+  var gr=$("grid");gr.innerHTML="";gr.style.gridTemplateColumns="repeat("+P.N+",1fr)";gr.style.gridTemplateRows="repeat("+P.N+",1fr)";
+  cells=[];
+  for(var r=0;r<P.N;r++){cells.push([]);for(var c=0;c<P.N;c++){var e=document.createElement("div");e.className="c";e.textContent=P.g[r][c];gr.appendChild(e);cells[r].push(e)}}
+  var wd=$("words");wd.innerHTML="";
+  P.pl.slice().sort(function(a,b){return L[i].w.indexOf(a.w)-L[i].w.indexOf(b.w)}).forEach(function(p){var s=document.createElement("span");s.className="w";s.id="w_"+p.w;s.textContent=p.w;wd.appendChild(s)});
+  $("prog").style.width="0";show("game");t0=Date.now();startTimer();
+}
+function startTimer(){stopTimer();upd();tick=setInterval(upd,500)}
+function stopTimer(){if(tick){clearInterval(tick);tick=null}}
+function upd(){var s=Math.floor((Date.now()-t0)/1000);$("timer").textContent="⏱ "+AR(Math.floor(s/60))+":"+AR(("0"+s%60).slice(-2))}
+
+/* touch selection */
+var sel=[],start0=null;
+function cellAt(x,y){var b=$("grid").getBoundingClientRect();var c=Math.floor((x-b.left)/b.width*P.N),r=Math.floor((y-b.top)/b.height*P.N);if(r<0||c<0||r>=P.N||c>=P.N)return null;return [r,c]}
+function line(a,b){
+  var dr=b[0]-a[0],dc=b[1]-a[1];if(!dr&&!dc)return [a];
+  var ang=Math.atan2(dr,dc),k=Math.round(ang/(Math.PI/4)),sr=Math.round(Math.sin(k*Math.PI/4)),sc=Math.round(Math.cos(k*Math.PI/4));
+  var len=Math.max(Math.abs(dr),Math.abs(dc));if(sr&&sc)len=Math.min(Math.abs(dr),Math.abs(dc))||Math.max(Math.abs(dr),Math.abs(dc));
+  var out=[];for(var i=0;i<=len;i++){var r=a[0]+sr*i,c=a[1]+sc*i;if(r<0||c<0||r>=P.N||c>=P.N)break;out.push([r,c])}
+  return out;
+}
+function paint(){document.querySelectorAll(".c.sel").forEach(function(e){e.classList.remove("sel")});sel.forEach(function(p){cells[p[0]][p[1]].classList.add("sel")})}
+var bd=$("board");
+bd.addEventListener("pointerdown",function(e){if(!P)return;var c=cellAt(e.clientX,e.clientY);if(!c)return;start0=c;sel=[c];paint();bd.setPointerCapture(e.pointerId);e.preventDefault()});
+bd.addEventListener("pointermove",function(e){if(!start0)return;var c=cellAt(e.clientX,e.clientY);if(!c)return;sel=line(start0,c);paint();e.preventDefault()});
+function endSel(){if(!start0)return;start0=null;check();sel=[];paint()}
+bd.addEventListener("pointerup",endSel);bd.addEventListener("pointercancel",endSel);
+
+function check(){
+  if(sel.length<2)return;
+  var s=sel.map(function(p){return P.g[p[0]][p[1]]}).join(""),rs=s.split("").reverse().join("");
+  for(var i=0;i<P.pl.length;i++){
+    var p=P.pl[i];if(found[p.w])continue;
+    if(p.w===s||p.w===rs){
+      /* make sure selection covers same cells */
+      found[p.w]=true;var col=COL[Object.keys(found).length%COL.length];
+      p.cells.forEach(function(c){var e=cells[c[0]][c[1]];e.classList.remove("hint");e.classList.add("found");e.style.setProperty("--fc",col)});
+      $("w_"+p.w).classList.add("ok");if(navigator.vibrate)navigator.vibrate(30);
+      var n=Object.keys(found).length;$("prog").style.width=(n/P.pl.length*100)+"%";
+      var msg=["حلو!","لقّطتها!","عاش!","تمام يا باشا!","جامد!","شاطر!"];toast(msg[n%msg.length]);
+      if(n===P.pl.length)setTimeout(win,500);return;
+    }
+  }
+  toast("لأ مش دي 🙈");
+}
+$("hintBtn").onclick=function(){
+  if(!P)return;if(hints<=0){toast("خلصت المساعدات");return}
+  var left=P.pl.filter(function(p){return!found[p.w]});if(!left.length)return;
+  var p=left[Math.floor(Math.random()*left.length)],c=p.cells[0];hints--;usedHints++;
+  $("hintBtn").textContent="💡 ساعدني ("+AR(hints)+")";
+  var e=cells[c[0]][c[1]];e.classList.add("hint");setTimeout(function(){e.classList.remove("hint")},2200);
+  toast("دوّر على كلمة: "+p.w.length+" حروف بتبدأ بـ "+p.w[0]);
+};
+$("resetBtn").onclick=function(){start(cur)};
+function win(){
+  stopTimer();var s=Math.floor((Date.now()-t0)/1000),st=3;
+  if(s>150||usedHints>1)st=2;if(s>300||usedHints>2)st=1;
+  if((save.stars[cur]||0)<st)save.stars[cur]=st;persist();
+  $("wStars").textContent="⭐".repeat(st)+"☆".repeat(3-st);
+  var m=["مرة تانية وتاخد التلاتة!","حلو أوي، كمّل!","إنت قهوجي الكلمات بجد! 👑"];$("wMsg").textContent="خلصتها في "+AR(Math.floor(s/60))+":"+AR(("0"+s%60).slice(-2))+". "+m[st-1];
+  var last=cur===L.length-1;$("wNext").textContent=last?"من الأول":"اللي بعدها";
+  $("win").classList.add("on");
+}
+$("wNext").onclick=function(){$("win").classList.remove("on");start(cur===L.length-1?0:cur+1)};
+$("wLevels").onclick=function(){$("win").classList.remove("on");show("levels")};
+$("playBtn").onclick=function(){var i=0;while(i<L.length-1&&(save.stars[i]||0)>0)i++;start(i)};
+$("levelsBtn").onclick=function(){show("levels")};
+$("howBtn").onclick=function(){show("how")};
+window.__laq={build:build,L:L};
+})();
+</script>
+</body>
+</html>
