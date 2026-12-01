@@ -633,10 +633,10 @@ function newGame(w){
   for(const e of enemies){e.active=false;e.g.visible=false}
   for(const b of bullets){b.m.visible=false;bulletPool.push(b.m)}bullets.length=0;
   G.hp=100;G.score=0;G.kills=0;G.heads=0;G.streak=0;G.cd=0;G.reloading=0;G.recoil=0;G.heat=0;G.breath=1;G.breathLock=0;G.slow=0;
-  G.yaw=0;G.pitch=-0.14;G.wi=0;G.zi=1;resetAmmo();save.games++;
+  G.yaw=0;G.pitch=-0.06;G.wi=0;G.zi=0;resetAmmo();save.games++;
   G.state='play';show('menu',false);show('overM',false);show('pauseM',false);
   $('vig').style.opacity=0;
-  startWave(w);setZoom(1);updateWeaponUI();hud.dirty=true;
+  startWave(w);setZoom(0);updateWeaponUI();hud.dirty=true;
   try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
 }
 function gameOver(){
