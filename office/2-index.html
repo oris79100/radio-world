@@ -1,0 +1,2438 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4efec">
+<meta name="description" content="مقر شركة افتراضي ثلاثي الأبعاد: تمشي فيه، تفتح بطاقة أي عضو، وتدير المهام من نفس المكان.">
+<title>مقر افتراضي</title>
+<style>
+:root {
+  --sand: #f4efec;
+  --page: #ffffff;
+  --ink: #251f21;
+  --ink2: #585254;
+  --ink3: #8d8789;
+  --line: #eae9ea;
+  --teal: #73a89a;
+  --teal-d: #5c9184;
+  --red: #ed313e;
+  --amber: #c9a26b;
+  --r: 16px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--sand);
+  color: var(--ink);
+  font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Kufi Arabic", "Noto Naskh Arabic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+button { font: inherit; color: inherit; }
+
+/* ---------- app bar ---------- */
+.appbar {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 14px; min-height: 56px;
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; }
+.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--teal); }
+.appbar-actions { display: flex; align-items: center; gap: 6px; }
+.save-chip, .viewer-chip {
+  border: 1px solid var(--line); background: #fff; border-radius: 999px;
+  padding: 4px 10px; font-size: 11px; color: var(--ink2); cursor: pointer;
+}
+.save-chip.err { border-color: var(--red); color: var(--red); }
+.viewer-chip { background: var(--sand); font-weight: 600; }
+
+/* ---------- tabs ---------- */
+.tab { display: none; padding: 12px 12px 84px; }
+.tab.active { display: block; }
+#tab-office.active { padding: 0 0 76px; }
+
+/* ---------- 3D stage ---------- */
+.stage-wrap {
+  position: relative; width: 100%;
+  height: calc(100dvh - 56px - 76px);
+  min-height: 300px;
+  background: #e9e4de;
+  overflow: hidden;
+  touch-action: none;
+}
+canvas#stage { display: block; width: 100%; height: 100%; touch-action: none; }
+.hud-top { position: absolute; top: 10px; inset-inline-start: 10px; }
+.zone-chip {
+  background: rgba(255, 255, 255, 0.94); border-radius: 999px;
+  padding: 5px 12px; font-size: 13px; font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.hud-side {
+  position: absolute; top: 10px; inset-inline-end: 10px;
+  display: flex; flex-direction: column; gap: 6px; align-items: stretch;
+}
+.hud-btn {
+  border: 0; border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 600;
+  background: rgba(255, 255, 255, 0.94); color: var(--ink); cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); min-width: 74px;
+}
+.joystick {
+  position: absolute; bottom: 16px; inset-inline-start: 16px;
+  width: 108px; height: 108px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  display: grid; place-items: center; touch-action: none;
+}
+.joy-knob {
+  width: 46px; height: 46px; border-radius: 50%;
+  background: rgba(37, 31, 33, 0.5); border: 2px solid #fff;
+  transition: transform 0.05s linear;
+}
+.hud-hint {
+  position: absolute; top: 50px; inset-inline-start: 10px; max-width: 62%;
+  font-size: 11px; color: var(--ink2);
+  background: rgba(255, 255, 255, 0.8); padding: 4px 8px; border-radius: 8px;
+}
+
+/* ---------- shared ---------- */
+.tab-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 2px 12px; }
+.tab-title { font-size: 20px; margin: 0; font-weight: 600; }
+.muted { color: var(--ink3); }
+.small { font-size: 12px; }
+.row { display: flex; align-items: center; }
+.row.gap { gap: 8px; }
+.row.wrap { flex-wrap: wrap; }
+.row.tiny { gap: 4px; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.stack.tight { gap: 6px; }
+.pad { padding-top: 6px; }
+.hidden { display: none; }
+.note { font-size: 12px; color: var(--ink2); margin: 0; }
+.empty { font-size: 13px; color: var(--ink3); margin: 6px 0; }
+.sub-head { font-size: 13px; font-weight: 600; margin: 8px 0 2px; }
+.panel {
+  background: var(--page); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 12px; margin-bottom: 10px;
+}
+.panel.danger { border-color: #f3c9cc; }
+.panel.warn { border-color: #eddfc6; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+
+/* ---------- controls ---------- */
+.btn {
+  border: 1px solid transparent; border-radius: 12px; padding: 11px 16px;
+  font-size: 14px; font-weight: 600; cursor: pointer; background: var(--teal); color: #fff;
+}
+.btn.sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+.btn.ghost { background: #fff; border-color: var(--line); color: var(--ink); }
+.btn.danger { background: var(--red); }
+.btn.danger-ghost { background: #fff; border-color: #f3c9cc; color: var(--red); }
+.btn:active { transform: scale(0.99); }
+.icon-btn { border: 0; background: transparent; font-size: 16px; color: var(--ink3); cursor: pointer; padding: 4px 6px; }
+.mini-btn {
+  border: 1px solid var(--line); background: #fff; border-radius: 8px;
+  padding: 3px 8px; font-size: 11px; color: var(--ink2); cursor: pointer;
+}
+.mini-btn.danger { color: var(--red); border-color: #f3c9cc; }
+.link { border: 0; background: transparent; padding: 0; font-weight: 600; font-size: 13px; color: var(--ink); cursor: pointer; text-align: start; }
+.input {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: #fff; font: inherit; color: inherit;
+}
+.input.color { padding: 3px; height: 40px; }
+textarea.input { resize: vertical; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field-label { font-size: 12px; color: var(--ink2); font-weight: 600; }
+.field-hint { font-size: 11px; color: var(--ink3); }
+.check-row { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.check-row input { width: 18px; height: 18px; accent-color: var(--teal); }
+
+/* ---------- chips ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; border-radius: 999px; padding: 2px 9px;
+  background: var(--sand); color: var(--ink2); border: 1px solid var(--line);
+}
+.chip.teal { background: #eef5f3; border-color: #d5e6e1; color: var(--teal-d); }
+.chip.warn { background: #fdf6ea; border-color: #f0e2c8; color: #96702f; }
+.chip.muted { color: var(--ink3); }
+.chip.dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.status-new { background: #f2f4f7; color: #5d6a7d; }
+.chip.status-doing { background: #fdf6ea; color: #96702f; }
+.chip.status-review { background: #eef5f3; color: var(--teal-d); }
+.chip.status-done { background: #f0f3ef; color: #5f6f5f; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.swatch { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+.swatch.round { border-radius: 50%; }
+
+/* ---------- filters & board ---------- */
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.filters .input:last-child { grid-column: 1 / -1; }
+.board { display: grid; gap: 10px; }
+@media (min-width: 860px) { .board { grid-template-columns: repeat(4, 1fr); } .filters { grid-template-columns: repeat(3, 1fr); } .filters .input:last-child { grid-column: auto; } }
+.col { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+.col-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.col-dot { width: 8px; height: 8px; border-radius: 50%; }
+.col-count { margin-inline-start: auto; font-size: 11px; color: var(--ink3); background: var(--sand); border-radius: 999px; padding: 1px 8px; }
+.col-empty { font-size: 12px; color: var(--ink3); margin: 4px 2px 8px; }
+.card {
+  display: block; width: 100%; text-align: start; background: #fff; color: inherit;
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 8px; cursor: pointer;
+}
+.card:active { background: #faf7f5; }
+.card-top { display: flex; align-items: start; gap: 6px; }
+.card-title { font-weight: 600; font-size: 14px; line-height: 1.4; }
+.flag { margin-inline-start: auto; background: var(--red); color: #fff; font-size: 10px; border-radius: 6px; padding: 0 6px; }
+.card-meta { font-size: 12px; color: var(--ink2); margin-top: 2px; }
+.card-meta .sep { color: var(--ink3); margin: 0 4px; }
+.card-foot { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--ink3); }
+.due.late { color: var(--red); font-weight: 600; }
+.mini { font-size: 11px; color: var(--ink3); }
+.mini.strong { color: var(--ink2); font-weight: 600; }
+.mini.warn { color: #96702f; }
+.mini.move { margin-inline-start: auto; color: var(--teal-d); font-weight: 600; }
+.decide { border: 1px solid var(--line); border-radius: 12px; padding: 6px; background: #fffdf9; }
+.decide .card { margin-bottom: 0; border: 0; padding: 4px 6px; }
+
+/* ---------- task rows ---------- */
+.task-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: start;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; cursor: pointer;
+}
+.task-row:active { background: #faf7f5; }
+.task-title { font-size: 13px; font-weight: 600; }
+.task-meta { font-size: 11px; color: var(--ink3); margin-inline-start: auto; }
+.status-pill { font-size: 10px; color: #fff; border-radius: 999px; padding: 1px 8px; }
+
+/* ---------- team ---------- */
+.team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (min-width: 720px) { .team-grid { grid-template-columns: repeat(3, 1fr); } }
+.member-card {
+  display: flex; gap: 10px; align-items: center; text-align: start;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px; cursor: pointer;
+}
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; font-weight: 600; font-size: 15px; flex: 0 0 auto;
+}
+.member-name { font-size: 13px; font-weight: 600; }
+.member-role { font-size: 11px; color: var(--ink3); }
+
+/* ---------- manage rows ---------- */
+.manage-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 0; border-bottom: 1px solid var(--line);
+}
+.manage-row:last-child { border-bottom: 0; }
+.manage-row.disabled { opacity: 0.65; }
+.manage-row .mini { margin-inline-start: auto; }
+
+/* ---------- kv & timeline ---------- */
+.kv { display: grid; gap: 6px; }
+.kv-row { display: flex; gap: 8px; font-size: 13px; }
+.kv-k { color: var(--ink3); min-width: 96px; }
+.kv-v { font-weight: 500; }
+.list { margin: 0; padding-inline-start: 18px; font-size: 13px; }
+.timeline { margin: 0; padding-inline-start: 16px; display: flex; flex-direction: column; gap: 10px; }
+.timeline li { font-size: 12px; }
+.tl-top { display: flex; gap: 8px; align-items: baseline; }
+.tl-when { color: var(--ink3); font-size: 11px; }
+.tl-meta { color: var(--ink2); font-size: 11px; }
+.tl-note { color: var(--ink3); font-size: 11px; font-style: italic; }
+
+/* ---------- map list ---------- */
+.map-list { display: flex; flex-direction: column; gap: 6px; }
+.nav-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: start;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer;
+}
+.nav-name { font-size: 13px; font-weight: 600; }
+.nav-row .mini { margin-inline-start: auto; }
+
+/* ---------- banner ---------- */
+.banner {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 10px 12px 0; padding: 9px 12px; font-size: 12px;
+  background: #fdf6ea; border: 1px solid #f0e2c8; border-radius: 12px; color: #7d5f28;
+}
+.banner .mini-btn { margin-inline-start: auto; }
+
+/* ---------- tab bar ---------- */
+.tabbar {
+  position: fixed; bottom: 0; inset-inline: 0; z-index: 30;
+  display: flex; justify-content: space-around; align-items: stretch;
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+  backdrop-filter: blur(8px);
+}
+.nav-btn {
+  flex: 1; border: 0; background: transparent; padding: 8px 2px 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--ink3);
+}
+.nav-btn.active { color: var(--ink); }
+.nav-btn.active .nav-icon { transform: translateY(-1px); }
+.nav-icon { font-size: 17px; line-height: 1; }
+.nav-label { font-size: 10px; }
+
+/* ---------- sheet ---------- */
+.sheet {
+  position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end;
+  background: rgba(37, 31, 33, 0); pointer-events: none; transition: background 0.18s ease;
+}
+.sheet.open { background: rgba(37, 31, 33, 0.35); pointer-events: auto; }
+.sheet-card {
+  width: 100%; max-height: 88dvh; background: #fff;
+  border-radius: 20px 20px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  transform: translateY(102%); transition: transform 0.22s ease;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.sheet.open .sheet-card { transform: translateY(0); }
+@media (min-width: 720px) {
+  .sheet { align-items: center; justify-content: center; }
+  .sheet-card { max-width: 560px; border-radius: 20px; transform: translateY(16px); opacity: 0; transition: all 0.2s ease; }
+  .sheet.open .sheet-card { transform: translateY(0); opacity: 1; }
+}
+.sheet-head { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.sheet-title { font-size: 17px; font-weight: 600; margin: 0; }
+.sheet-sub { font-size: 12px; color: var(--ink3); margin: 2px 0 0; }
+.sheet-body { overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sheet-actions .btn { flex: 1 1 auto; }
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed; bottom: 84px; inset-inline: 0; margin-inline: auto; width: max-content; max-width: 84vw;
+  background: var(--ink); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 999px;
+  opacity: 0; transform: translateY(8px); transition: all 0.2s ease; pointer-events: none; z-index: 70;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.err { background: var(--red); }
+.confirm-text { font-size: 14px; margin: 0; }
+
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="brand"><span class="brand-dot"></span><span id="companyName">مقر افتراضي</span></div>
+  <div class="appbar-actions">
+    <button id="saveChip" class="save-chip" type="button">الحفظ شغال</button>
+    <button id="viewerChip" class="viewer-chip" type="button">المالك</button>
+  </div>
+</header>
+
+<main id="main">
+  <section id="tab-office" class="tab active">
+    <div class="stage-wrap">
+      <canvas id="stage" aria-label="المكتب ثلاثي الأبعاد"></canvas>
+      <div class="hud-top"><span id="office-zone" class="zone-chip">الممر</span></div>
+      <div class="hud-side">
+        <button id="office-map" class="hud-btn" type="button">خريطة</button>
+        <button id="office-view" class="hud-btn" type="button">عرض 2D</button>
+        <button id="office-add" class="hud-btn" type="button" aria-label="إضافة">＋</button>
+      </div>
+      <div id="joystick" class="joystick" aria-hidden="true"><div class="joy-knob"></div></div>
+      <div id="office-hint" class="hud-hint">اسحب بإيدك تبص حوالين · المقبض بيمشيك · دوس على أي شخص أو قسم</div>
+    </div>
+    <div id="office-banner"></div>
+  </section>
+  <section id="tab-tasks" class="tab"></section>
+  <section id="tab-today" class="tab"></section>
+  <section id="tab-team" class="tab"></section>
+  <section id="tab-leads" class="tab"></section>
+  <section id="tab-settings" class="tab"></section>
+</main>
+
+<nav id="tabbar" class="tabbar"></nav>
+
+<div id="sheet" class="sheet" aria-hidden="true"><div id="sheet-card" class="sheet-card"></div></div>
+<div id="toast" class="toast"></div>
+<noscript><p style="padding:24px;font:16px system-ui">التطبيق محتاج JavaScript شغال في المتصفح.</p></noscript>
+
+<script type="module">
+
+// ===== store.js =====
+// store.js — state, seed, persistence and all mutations for the virtual office app.
+// Framework free on purpose: it can be unit-tested in node and inlined in the page.
+
+const STORAGE_KEY = 'voffice.v1';
+
+const STATUSES = [
+  { id: 'new', label: 'جديدة', color: '#8f9bb3' },
+  { id: 'doing', label: 'قيد التنفيذ', color: '#c9a26b' },
+  { id: 'review', label: 'بانتظار المراجعة', color: '#73a89a' },
+  { id: 'done', label: 'مكتملة', color: '#7f8b7f' },
+];
+const STATUS_LABEL = Object.fromEntries(STATUSES.map(s => [s.id, s.label]));
+
+const AVAILABILITY = [
+  { id: 'available', label: 'متاح', color: '#5f9e7f' },
+  { id: 'busy', label: 'مشغول', color: '#c9a26b' },
+  { id: 'away', label: 'بعيد', color: '#8f9bb3' },
+  { id: 'offline', label: 'غير متاح', color: '#b9b4b2' },
+];
+
+const KINDS = [
+  { id: 'demo', label: 'شخصية تجريبية' },
+  { id: 'employee', label: 'موظف بحساب' },
+  { id: 'ai', label: 'مساعد AI' },
+];
+const KIND_LABEL = Object.fromEntries(KINDS.map(k => [k.id, k.label]));
+
+const LEAD_STAGES = ['جديد', 'تم التواصل', 'عرض سعر', 'تفاوض', 'كسب', 'خسر'];
+
+const DEPT_COLORS = ['#73a89a', '#c9a26b', '#8f9bb3', '#b98a8a', '#8aa88a', '#a58ab9'];
+
+// Five department slots in the office plan (see scene.js for the same geometry).
+const SLOT_COUNT = 5;
+
+function localDate(d = new Date()) {
+  const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return x.toISOString().slice(0, 10);
+}
+function addDays(iso, n) {
+  const d = new Date(iso + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return localDate(d);
+}
+let seq = 0;
+function uid(prefix = 'id') {
+  seq += 1;
+  return `${prefix}-${Date.now().toString(36)}${seq.toString(36)}`;
+}
+
+function seedState(now = new Date()) {
+  const t = localDate(now);
+  const depts = [
+    { id: 'd-admin', name: 'إدارة', color: DEPT_COLORS[0], slot: 0, demo: true },
+    { id: 'd-ops', name: 'تشغيل', color: DEPT_COLORS[1], slot: 1, demo: true },
+    { id: 'd-prod', name: 'إنتاج وتنفيذ', color: DEPT_COLORS[2], slot: 2, demo: true },
+    { id: 'd-sales', name: 'تسويق ومبيعات', color: DEPT_COLORS[3], slot: 3, demo: true },
+    { id: 'd-care', name: 'خدمة عملاء', color: DEPT_COLORS[4], slot: 4, demo: true },
+  ];
+  const members = depts.map((d, i) => ({
+    id: 'm-' + (i + 1),
+    name: 'عضو تجريبي ' + (i + 1),
+    role: d.name,
+    deptId: d.id,
+    responsibilities: ['مسؤوليات مبدئية قابلة للتعديل من الإعدادات'],
+    availability: 'available',
+    kind: 'demo',
+    demo: true,
+    color: d.color,
+    lastUpdate: t,
+  }));
+  const mk = (i, title, project, ownerId, due, status, output, priority) => ({
+    id: 't-' + i,
+    title,
+    project,
+    ownerId,
+    deptId: members.find(m => m.id === ownerId).deptId,
+    due,
+    status,
+    output,
+    priority: priority || 'normal',
+    notes: '',
+    demo: true,
+    createdAt: t,
+    updatedAt: t,
+    history: [{ at: t, action: 'create', byName: 'بيانات تجريبية', what: 'إنشاء المهمة', note: '' }],
+  });
+  const tasks = [
+    mk(1, 'مهمة تجريبية: تجهيز ملف تسليم العميل', 'مشروع تجريبي', 'm-3', addDays(t, -1), 'doing', 'ملف التسليم النهائي', 'high'),
+    mk(2, 'مهمة تجريبية: مراجعة تسليم الأسبوع', 'مشروع تجريبي', 'm-1', t, 'review', 'تقرير التسليم الأسبوعي'),
+    mk(3, 'مهمة تجريبية: خطة تواصل الشهر', 'مشروع تجريبي', 'm-4', addDays(t, 2), 'new', 'خطة نشر الشهر'),
+    mk(4, 'مهمة تجريبية: تحديث أسئلة العملاء الشائعة', 'مشروع تجريبي', 'm-5', addDays(t, 1), 'doing', 'قائمة أسئلة محدّثة'),
+    mk(5, 'مهمة تجريبية: أرشفة ملفات الشهر الماضي', 'مشروع تجريبي', 'm-2', addDays(t, -4), 'done', 'أرشيف مرتب'),
+  ];
+  const leads = [
+    { id: 'l-1', name: 'عميل تجريبي ١', company: 'جهة تجريبية', stage: 'تم التواصل', lastContact: t, nextAction: 'متابعة عرض السعر', nextActionDate: addDays(t, 1), demo: true },
+    { id: 'l-2', name: 'عميل تجريبي ٢', company: 'جهة تجريبية', stage: 'جديد', lastContact: addDays(t, -3), nextAction: 'أول اتصال', nextActionDate: addDays(t, -1), demo: true },
+  ];
+  return {
+    version: 1,
+    isDemo: true,
+    company: 'مقر افتراضي',
+    settings: {
+      showLeads: true,
+      quality: 'auto',
+      teamScope: 'dept',
+      clientPortal: { enabled: false, project: 'مشروع تجريبي' },
+      integrations: {},
+    },
+    viewer: { mode: 'owner', memberId: null, project: 'مشروع تجريبي' },
+    departments: depts,
+    members,
+    tasks,
+    leads,
+    projects: ['مشروع تجريبي'],
+    updatedAt: t,
+  };
+}
+
+function normalize(state) {
+  if (!state || typeof state !== 'object' || !Array.isArray(state.departments)) return seedState();
+  state.settings = state.settings || {};
+  state.viewer = state.viewer || { mode: 'owner', memberId: null, project: '' };
+  state.members = Array.isArray(state.members) ? state.members : [];
+  state.tasks = Array.isArray(state.tasks) ? state.tasks : [];
+  state.leads = Array.isArray(state.leads) ? state.leads : [];
+  state.projects = Array.isArray(state.projects) ? state.projects : [];
+  state.departments.forEach((d, i) => {
+    if (typeof d.slot !== 'number') d.slot = i;
+    if (!d.color) d.color = DEPT_COLORS[i % DEPT_COLORS.length];
+  });
+  state.members.forEach(m => {
+    if (!Array.isArray(m.responsibilities)) m.responsibilities = [];
+    if (!m.availability) m.availability = 'available';
+    if (!m.kind) m.kind = m.demo ? 'demo' : 'employee';
+    if (!m.color) m.color = '#73a89a';
+  });
+  state.tasks.forEach(t => {
+    if (!Array.isArray(t.history)) t.history = [];
+    if (!t.status) t.status = 'new';
+    if (!t.priority) t.priority = 'normal';
+  });
+  return state;
+}
+
+function createStore(storage) {
+  const listeners = new Set();
+  let state;
+  try {
+    const raw = storage && storage.getItem(STORAGE_KEY);
+    state = raw ? normalize(JSON.parse(raw)) : seedState();
+  } catch (e) {
+    state = seedState();
+  }
+  let saveTimer = null;
+  let lastSaved = null;
+  let saveError = '';
+
+  function persist() {
+    state.updatedAt = localDate(new Date());
+    if (!storage) { saveError = 'التخزين مش متاح في المتصفح ده'; return; }
+    try {
+      storage.setItem(STORAGE_KEY, JSON.stringify(state));
+      lastSaved = new Date();
+      saveError = '';
+    } catch (e) {
+      saveError = 'الحفظ فشل: ' + (e && e.message ? e.message : 'خطأ');
+    }
+  }
+  function commit() {
+    persist();
+    listeners.forEach(fn => fn(state));
+  }
+  function saveSoon() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(commit, 250);
+  }
+
+  const api = {
+    get state() { return state; },
+    get lastSaved() { return lastSaved; },
+    get saveError() { return saveError; },
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    commit,
+
+    // ---- departments ----
+    addDepartment({ name, color, slot }) {
+      const dept = {
+        id: uid('d'),
+        name: (name || 'قسم جديد').trim(),
+        color: color || DEPT_COLORS[state.departments.length % DEPT_COLORS.length],
+        slot: typeof slot === 'number' ? slot : nextFreeSlot(state),
+      };
+      state.departments.push(dept);
+      commit();
+      return dept;
+    },
+    updateDepartment(id, patch) {
+      const d = state.departments.find(x => x.id === id);
+      if (!d) return;
+      Object.assign(d, patch);
+      state.members.forEach(m => { if (m.deptId === id && patch.name) m.role = patch.name; });
+      commit();
+    },
+    deleteDepartment(id) {
+      state.departments = state.departments.filter(d => d.id !== id);
+      state.members.forEach(m => { if (m.deptId === id) m.deptId = null; });
+      state.tasks.forEach(t => { if (t.deptId === id) t.deptId = null; });
+      commit();
+    },
+
+    // ---- members ----
+    addMember({ name, role, deptId, responsibilities, kind, color }) {
+      const m = {
+        id: uid('m'),
+        name: (name || 'عضو جديد').trim(),
+        role: (role || '').trim(),
+        deptId: deptId || null,
+        responsibilities: (responsibilities || []).filter(Boolean),
+        availability: 'available',
+        kind: kind || 'employee',
+        demo: false,
+        color: color || colorForDept(state, deptId),
+        lastUpdate: localDate(new Date()),
+      };
+      state.members.push(m);
+      commit();
+      return m;
+    },
+    updateMember(id, patch) {
+      const m = state.members.find(x => x.id === id);
+      if (!m) return;
+      Object.assign(m, patch);
+      m.lastUpdate = localDate(new Date());
+      commit();
+    },
+    deleteMember(id) {
+      state.members = state.members.filter(m => m.id !== id);
+      state.tasks.forEach(t => { if (t.ownerId === id) t.ownerId = null; });
+      if (state.viewer.memberId === id) state.viewer.memberId = null;
+      commit();
+    },
+
+    // ---- projects ----
+    addProject(name) {
+      const n = (name || '').trim();
+      if (n && !state.projects.includes(n)) { state.projects.push(n); commit(); }
+    },
+
+    // ---- tasks ----
+    addTask({ title, project, ownerId, deptId, due, status, output, priority }) {
+      const owner = state.members.find(m => m.id === ownerId);
+      const task = {
+        id: uid('t'),
+        title: (title || 'مهمة جديدة').trim(),
+        project: (project || '').trim(),
+        ownerId: ownerId || null,
+        deptId: deptId || (owner ? owner.deptId : null),
+        due: due || localDate(new Date()),
+        status: status || 'new',
+        output: (output || '').trim(),
+        priority: priority || 'normal',
+        notes: '',
+        demo: false,
+        createdAt: localDate(new Date()),
+        updatedAt: localDate(new Date()),
+        history: [{
+          at: localDate(new Date()),
+          action: 'create',
+          byName: viewerName(state),
+          what: 'إنشاء المهمة',
+          note: '',
+          to: { status: status || 'new', ownerId: ownerId || null, deptId: deptId || (owner ? owner.deptId : null) },
+        }],
+      };
+      state.tasks.push(task);
+      commit();
+      return task;
+    },
+    updateTask(id, patch, meta = {}) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      Object.assign(t, patch);
+      t.updatedAt = localDate(new Date());
+      if (meta.what) {
+        t.history.push({
+          at: localDate(new Date()),
+          action: 'edit',
+          byName: meta.by || viewerName(state),
+          what: meta.what,
+          note: meta.note || '',
+        });
+      }
+      commit();
+    },
+    // Move a task between statuses / departments / owners and record the handoff.
+    moveTask(id, changes, meta = {}) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return null;
+      const from = { status: t.status, ownerId: t.ownerId, deptId: t.deptId };
+      const to = {
+        status: changes.status || t.status,
+        ownerId: changes.ownerId !== undefined ? changes.ownerId : t.ownerId,
+        deptId: changes.deptId !== undefined ? changes.deptId : t.deptId,
+      };
+      if (changes.ownerId) {
+        const m = state.members.find(x => x.id === changes.ownerId);
+        if (m && changes.deptId === undefined) to.deptId = m.deptId;
+      }
+      const what = (meta.what || '').trim();
+      if (what) t.output = what;
+      Object.assign(t, to);
+      t.updatedAt = localDate(new Date());
+      t.history.push({
+        at: localDate(new Date()),
+        action: 'move',
+        byName: meta.by || viewerName(state),
+        from,
+        to,
+        what,
+        note: (meta.note || '').trim(),
+      });
+      const owner = state.members.find(m => m.id === t.ownerId);
+      if (owner) owner.lastUpdate = localDate(new Date());
+      commit();
+      return t;
+    },
+    deleteTask(id) {
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      commit();
+    },
+
+    // ---- leads ----
+    addLead({ name, company, stage, lastContact, nextAction, nextActionDate }) {
+      const l = {
+        id: uid('l'),
+        name: (name || 'عميل محتمل').trim(),
+        company: (company || '').trim(),
+        stage: stage || 'جديد',
+        lastContact: lastContact || localDate(new Date()),
+        nextAction: (nextAction || '').trim(),
+        nextActionDate: nextActionDate || '',
+        demo: false,
+      };
+      state.leads.push(l);
+      commit();
+      return l;
+    },
+    updateLead(id, patch) {
+      const l = state.leads.find(x => x.id === id);
+      if (!l) return;
+      Object.assign(l, patch);
+      commit();
+    },
+    deleteLead(id) {
+      state.leads = state.leads.filter(l => l.id !== id);
+      commit();
+    },
+
+    // ---- settings & viewer ----
+    setSetting(key, value) {
+      state.settings[key] = value;
+      commit();
+    },
+    setViewer(patch) {
+      state.viewer = Object.assign({ mode: 'owner', memberId: null, project: '' }, state.viewer, patch);
+      commit();
+    },
+    setCompany(name) { state.company = (name || 'مقر افتراضي').trim(); commit(); },
+
+    // ---- data ----
+    resetDemo() {
+      const v = state.viewer;
+      state = seedState();
+      state.viewer = v && v.mode === 'owner' ? { mode: 'owner', memberId: null, project: 'مشروع تجريبي' } : v;
+      commit();
+    },
+    clearDemo() {
+      // Remove only the rows marked as demo data.
+      state.departments = state.departments.filter(d => !d.demo);
+      const deptIds = new Set(state.departments.map(d => d.id));
+      state.members = state.members.filter(m => !m.demo);
+      const memberIds = new Set(state.members.map(m => m.id));
+      state.tasks = state.tasks.filter(t => !t.demo);
+      state.tasks.forEach(t => {
+        if (t.deptId && !deptIds.has(t.deptId)) t.deptId = null;
+        if (t.ownerId && !memberIds.has(t.ownerId)) t.ownerId = null;
+      });
+      state.leads = state.leads.filter(l => !l.demo);
+      state.isDemo = false;
+      commit();
+    },
+    clearAll() {
+      state = {
+        version: 1, isDemo: false, company: state.company || 'مقر افتراضي',
+        settings: state.settings, viewer: { mode: 'owner', memberId: null, project: '' },
+        departments: [], members: [], tasks: [], leads: [], projects: [],
+        updatedAt: localDate(new Date()),
+      };
+      commit();
+    },
+    exportJson() { return JSON.stringify(state, null, 2); },
+    importJson(text) {
+      const parsed = JSON.parse(text);
+      state = normalize(parsed);
+      commit();
+    },
+    saveNow: persist,
+  };
+  return api;
+}
+
+function nextFreeSlot(state) {
+  const used = new Set(state.departments.map(d => d.slot));
+  for (let i = 0; i < SLOT_COUNT; i++) if (!used.has(i)) return i;
+  return state.departments.length % SLOT_COUNT;
+}
+
+function colorForDept(state, deptId) {
+  const d = state.departments.find(x => x.id === deptId);
+  return d ? d.color : '#73a89a';
+}
+
+function viewerName(state) {
+  const v = state.viewer || {};
+  if (v.mode === 'owner') return 'المالك';
+  const m = state.members.find(x => x.id === v.memberId);
+  if (v.mode === 'client') return 'العميل';
+  return m ? m.name : 'عضو الفريق';
+}
+
+// ---------- selectors ----------
+
+function tasksForViewer(state) {
+  const v = state.viewer || { mode: 'owner' };
+  const all = state.tasks;
+  if (v.mode === 'owner') return all;
+  if (v.mode === 'team') {
+    const me = state.members.find(m => m.id === v.memberId);
+    if (!me) return [];
+    if (state.settings.teamScope === 'all') return all;
+    return all.filter(t => t.ownerId === me.id || (me.deptId && t.deptId === me.deptId));
+  }
+  if (v.mode === 'client') {
+    return all.filter(t => t.project && t.project === v.project);
+  }
+  return [];
+}
+
+function canEdit(state) {
+  return (state.viewer || {}).mode === 'owner';
+}
+function canSeeLeads(state) {
+  const v = state.viewer || {};
+  if (v.mode === 'owner') return !!state.settings.showLeads;
+  if (v.mode === 'team') {
+    const me = state.members.find(m => m.id === v.memberId);
+    const dept = state.departments.find(d => d.id === (me && me.deptId));
+    const isSales = dept && /بيع|تسويق|sales/i.test(dept.name);
+    return !!(state.settings.showLeads && isSales);
+  }
+  return false;
+}
+
+function isOverdue(task, today = localDate(new Date())) {
+  return task.status !== 'done' && !!task.due && task.due < today;
+}
+function isDueToday(task, today = localDate(new Date())) {
+  return task.status !== 'done' && task.due === today;
+}
+function waitingOnOwner(task) {
+  return task.status === 'review';
+}
+
+function todayBuckets(state, today = localDate(new Date())) {
+  const tasks = tasksForViewer(state);
+  return {
+    overdue: tasks.filter(t => isOverdue(t, today)),
+    dueToday: tasks.filter(t => isDueToday(t, today)),
+    decision: tasks.filter(t => waitingOnOwner(t)),
+    leadsDue: canSeeLeads(state)
+      ? state.leads.filter(l => l.nextActionDate && l.nextActionDate <= today && l.stage !== 'كسب' && l.stage !== 'خسر')
+      : [],
+  };
+}
+
+function deptStats(state, deptId) {
+  const tasks = state.tasks.filter(t => t.deptId === deptId);
+  const members = state.members.filter(m => m.deptId === deptId);
+  const counts = { new: 0, doing: 0, review: 0, done: 0 };
+  tasks.forEach(t => { counts[t.status] = (counts[t.status] || 0) + 1; });
+  return { total: tasks.length, counts, members: members.length, tasks, membersList: members };
+}
+
+function memberTasks(state, memberId) {
+  return state.tasks.filter(t => t.ownerId === memberId);
+}
+
+function lastActivityFor(state, memberId) {
+  const t = state.tasks
+    .filter(x => x.ownerId === memberId)
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))[0];
+  return t ? { date: t.updatedAt, title: t.title } : null;
+}
+
+function formatDate(iso) {
+  if (!iso) return 'بدون موعد';
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d.getTime())) return iso;
+  const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  return `${d.getDate()} ${months[d.getMonth()]}`;
+}
+
+// ===== dom.js =====
+// dom.js — tiny DOM helpers, bottom sheet, forms and toasts.
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) {
+    for (const k in props) {
+      const v = props[k];
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k === 'value') el.value = v;
+      else if (k === 'checked' || k === 'disabled' || k === 'selected') el[k] = !!v;
+      else el.setAttribute(k, v);
+    }
+  }
+  for (const kid of kids.flat(9)) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.appendChild(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const $ = (sel, root = document) => root.querySelector(sel);
+function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+
+let toastTimer = null;
+function toast(msg, kind = 'ok') {
+  const el = $('#toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'toast show ' + kind;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = 'toast ' + kind; }, 2600);
+}
+
+// ---------- bottom sheet ----------
+let onSheetClose = null;
+function openSheet({ title, subtitle, body, actions, wide }) {
+  const sheet = $('#sheet');
+  const card = $('#sheet-card');
+  clear(card);
+  card.className = 'sheet-card' + (wide ? ' wide' : '');
+  card.appendChild(h('div', { class: 'sheet-head' },
+    h('div', {},
+      h('h2', { class: 'sheet-title' }, title || ''),
+      subtitle ? h('p', { class: 'sheet-sub' }, subtitle) : null),
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'إغلاق', onclick: closeSheet }, '✕')));
+  const bodyEl = h('div', { class: 'sheet-body' });
+  if (body) bodyEl.appendChild(body);
+  card.appendChild(bodyEl);
+  if (actions && actions.length) card.appendChild(h('div', { class: 'sheet-actions' }, actions));
+  sheet.classList.add('open');
+  sheet.setAttribute('aria-hidden', 'false');
+  return bodyEl;
+}
+function closeSheet() {
+  const sheet = $('#sheet');
+  if (!sheet) return;
+  sheet.classList.remove('open');
+  sheet.setAttribute('aria-hidden', 'true');
+  if (onSheetClose) { const fn = onSheetClose; onSheetClose = null; fn(); }
+}
+function bindSheetDismiss() {
+  const sheet = $('#sheet');
+  if (!sheet) return;
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+}
+
+// ---------- form controls ----------
+function field(label, control, hint) {
+  return h('label', { class: 'field' },
+    h('span', { class: 'field-label' }, label),
+    control,
+    hint ? h('span', { class: 'field-hint' }, hint) : null);
+}
+function input(props = {}) { return h('input', Object.assign({ class: 'input', type: 'text' }, props)); }
+function textarea(props = {}) { return h('textarea', Object.assign({ class: 'input', rows: 3 }, props)); }
+function select(options, value, props = {}) {
+  const el = h('select', Object.assign({ class: 'input' }, props));
+  options.forEach(o => {
+    const opt = h('option', { value: o.value }, o.label);
+    if (String(o.value) === String(value)) opt.selected = true;
+    el.appendChild(opt);
+  });
+  return el;
+}
+function button(label, onClick, kind = 'primary', extra = {}) {
+  return h('button', Object.assign({ class: 'btn ' + kind, type: 'button', onclick: onClick }, extra), label);
+}
+function chip(text, tone = '') { return h('span', { class: 'chip ' + tone }, text); }
+function empty(text) { return h('p', { class: 'empty' }, text); }
+function confirmAction(message, onYes) {
+  const body = h('div', {},
+    h('p', { class: 'confirm-text' }, message),
+    h('div', { class: 'row gap' },
+      button('أيوة، كمّل', () => { closeSheet(); onYes(); }, 'danger'),
+      button('إلغاء', closeSheet, 'ghost')));
+  openSheet({ title: 'تأكيد', body });
+}
+
+// ===== scene.js =====
+// scene.js — a small first-person 3D office renderer on canvas 2D (no dependencies),
+// plus a top-down 2D plan view with the same hit-testing.
+
+const ROOM = { x0: -13, x1: 13, z0: -10, z1: 10, h: 3 };
+const SLOTS = [
+  { x0: -12.5, x1: -5.5, z0: -8.75, z1: -3.25 },
+  { x0: -5.0, x1: 2.0, z0: -8.75, z1: -3.25 },
+  { x0: -12.5, x1: -5.5, z0: -1.75, z1: 3.75 },
+  { x0: -5.0, x1: 2.0, z0: -1.75, z1: 3.75 },
+  { x0: 3.0, x1: 9.0, z0: -0.5, z1: 5.5 },
+];
+const MEETING = { x0: 4.5, x1: 12.5, z0: -9.5, z1: -3.5 };
+const DOOR = { x0: 8.0, x1: 11.0 };
+const BOARD = { x0: -8.5, x1: -2.0, y0: 1.05, y1: 2.75, z: -9.88 };
+const NEAR = 0.14;
+
+const slotCenter = s => ({ x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2 });
+
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.round(((n >> 16) & 255) * f));
+  const g = Math.min(255, Math.round(((n >> 8) & 255) * f));
+  const b = Math.min(255, Math.round((n & 255) * f));
+  return `rgb(${r},${g},${b})`;
+}
+
+function createScene({ canvas, joystick, getState, onPick, onHud }) {
+  const ctx = canvas.getContext('2d');
+  const cam = { x: 9.5, y: 1.65, z: 8.6, yaw: 0.12 };
+  let W = 1, H = 1, f = 500, dpr = 1;
+  let mode = '3d';
+  let quality = 'auto';
+  let running = false;
+  let raf = 0;
+  let last = 0;
+  let memberHits = [];
+  let obstacles = [];
+  const keys = new Set();
+  const input = { x: 0, y: 0 };
+  const joy = { active: false, x: 0, y: 0, id: null };
+
+  // ---------- geometry (static) ----------
+  const geo = [];
+  function quad(p1, p2, p3, p4, color, bias = 0, alpha = 1) {
+    geo.push({ pts: [p1, p2, p3, p4], color, bias, alpha });
+  }
+  function box(x0, y0, z0, x1, y1, z1, color, solid = true) {
+    const A = [x0, y0, z0], B = [x1, y0, z0], C = [x1, y0, z1], D = [x0, y0, z1];
+    const A2 = [x0, y1, z0], B2 = [x1, y1, z0], C2 = [x1, y1, z1], D2 = [x0, y1, z1];
+    quad(A2, B2, C2, D2, shade(color, 1.0));            // top
+    quad(A, B, B2, A2, shade(color, 0.86));             // north
+    quad(B, C, C2, B2, shade(color, 0.72));             // east
+    quad(C, D, D2, C2, shade(color, 0.9));              // south
+    quad(D, A, A2, D2, shade(color, 0.74));             // west
+    if (solid) obstacles.push({ x0, z0, x1, z1 });
+  }
+  function buildGeometry() {
+    geo.length = 0;
+    obstacles = [];
+    const R = ROOM;
+    // floor
+    quad([R.x0, 0, R.z0], [R.x1, 0, R.z0], [R.x1, 0, R.z1], [R.x0, 0, R.z1], '#e7dccd', -0.9);
+    // walls (front wall split around the door)
+    quad([R.x0, 0, R.z0], [R.x1, 0, R.z0], [R.x1, R.h, R.z0], [R.x0, R.h, R.z0], '#efe9e3', 0.4);
+    quad([R.x0, 0, R.z1], [DOOR.x0, 0, R.z1], [DOOR.x0, R.h, R.z1], [R.x0, R.h, R.z1], '#efe9e3', 0.4);
+    quad([DOOR.x1, 0, R.z1], [R.x1, 0, R.z1], [R.x1, R.h, R.z1], [DOOR.x1, R.h, R.z1], '#efe9e3', 0.4);
+    quad([DOOR.x0, 2.3, R.z1], [DOOR.x1, 2.3, R.z1], [DOOR.x1, R.h, R.z1], [DOOR.x0, R.h, R.z1], '#efe9e3', 0.4);
+    quad([R.x0, 0, R.z0], [R.x0, 0, R.z1], [R.x0, R.h, R.z1], [R.x0, R.h, R.z0], '#e9e2db', 0.4);
+    quad([R.x1, 0, R.z0], [R.x1, 0, R.z1], [R.x1, R.h, R.z1], [R.x1, R.h, R.z0], '#e9e2db', 0.4);
+    // baseboards
+    quad([R.x0, 0, R.z0 + 0.02], [R.x1, 0, R.z0 + 0.02], [R.x1, 0.16, R.z0 + 0.02], [R.x0, 0.16, R.z0 + 0.02], '#d9cfc5', -0.6);
+    // task board
+    quad([BOARD.x0, BOARD.y0, BOARD.z], [BOARD.x1, BOARD.y0, BOARD.z], [BOARD.x1, BOARD.y1, BOARD.z], [BOARD.x0, BOARD.y1, BOARD.z], '#3c4a48', 0.3);
+    // meeting room glass walls
+    const M = MEETING;
+    const glass = '#bcd6d2';
+    quad([M.x0, 0, M.z1], [M.x1, 0, M.z1], [M.x1, 2.4, M.z1], [M.x0, 2.4, M.z1], glass, 0.1, 0.42);
+    quad([M.x0, 0, M.z0], [M.x0, 0, M.z1], [M.x0, 2.4, M.z1], [M.x0, 2.4, M.z0], glass, 0.1, 0.42);
+    // meeting table + chairs
+    box(M.x0 + 2.2, 0, M.z0 + 2.2, M.x1 - 2.2, 0.75, M.z1 - 2.2, '#cbbba4');
+    box(M.x0 + 0.9, 0, M.z0 + 1.0, M.x0 + 1.7, 0.5, M.z0 + 1.8, '#b6a893');
+    box(M.x1 - 1.7, 0, M.z1 - 1.8, M.x1 - 0.9, 0.5, M.z1 - 1.0, '#b6a893');
+    // reception desk + plant
+    box(8.0, 0, 6.6, 11.0, 1.05, 7.8, '#d8c8b4');
+    box(11.6, 0, 6.4, 12.2, 1.1, 7.0, '#9fb79a');
+    // dept zones: rug + two desks
+    const st = getState();
+    const byslot = new Map();
+    st.departments.forEach(d => { if (!byslot.has(d.slot)) byslot.set(d.slot, d); });
+    byslot.forEach((dept, slot) => {
+      const s = SLOTS[slot];
+      if (!s) return;
+      quad([s.x0 + 0.35, 0.012, s.z0 + 0.35], [s.x1 - 0.35, 0.012, s.z0 + 0.35], [s.x1 - 0.35, 0.012, s.z1 - 0.35], [s.x0 + 0.35, 0.012, s.z1 - 0.35], shade(dept.color, 0.94), -0.75, 0.5);
+      const c = slotCenter(s);
+      box(c.x - 2.6, 0, c.z - 0.45, c.x - 1.0, 0.74, c.z + 0.45, '#d5c9ba');
+      box(c.x + 1.0, 0, c.z - 0.45, c.x + 2.6, 0.74, c.z + 0.45, '#d5c9ba');
+    });
+  }
+
+  // ---------- camera maths ----------
+  function camBasis() {
+    return { fx: Math.sin(cam.yaw), fz: -Math.cos(cam.yaw), rx: Math.cos(cam.yaw), rz: Math.sin(cam.yaw) };
+  }
+  function toCam(p, b) {
+    const dx = p[0] - cam.x, dy = p[1] - cam.y, dz = p[2] - cam.z;
+    return [dx * b.rx + dz * b.rz, dy, dx * b.fx + dz * b.fz];
+  }
+  function project(c) {
+    return [W / 2 + (f * c[0]) / c[2], H / 2 - (f * c[1]) / c[2]];
+  }
+  function clipNear(poly) {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      const ain = a[2] >= NEAR, bin = b[2] >= NEAR;
+      if (ain) out.push(a);
+      if (ain !== bin) {
+        const t = (NEAR - a[2]) / (b[2] - a[2]);
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, NEAR]);
+      }
+    }
+    return out;
+  }
+  function depthOf(poly) {
+    let s = 0;
+    for (const p of poly) s += p[2];
+    return s / poly.length;
+  }
+
+  // ---------- members placement ----------
+  const SPOTS = [[-1.9, 1.5], [1.9, 1.5], [-1.9, -1.4], [1.9, -1.4], [0, 2.2], [0, -2.0]];
+  function memberPositions(state) {
+    const out = [];
+    const byslot = new Map();
+    state.departments.forEach(d => { if (!byslot.has(d.slot)) byslot.set(d.slot, d); });
+    state.members.forEach(m => {
+      const dept = state.departments.find(d => d.id === m.deptId);
+      if (!dept) return;
+      const s = SLOTS[dept.slot];
+      if (!s) return;
+      const mates = state.members.filter(x => x.deptId === dept.id);
+      const idx = Math.max(0, mates.findIndex(x => x.id === m.id));
+      const spot = SPOTS[idx % SPOTS.length];
+      const c = slotCenter(s);
+      out.push({ member: m, dept, x: c.x + spot[0], z: c.z + spot[1] });
+    });
+    return out;
+  }
+
+  // ---------- 3D render ----------
+  function render3d(state) {
+    const b = camBasis();
+    // background
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#dfe6e4');
+    g.addColorStop(0.45, '#eae4de');
+    g.addColorStop(1, '#e2d6c6');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    const polys = [];
+    for (const it of geo) {
+      const camPts = it.pts.map(p => toCam(p, b));
+      if (camPts.every(p => p[2] < NEAR)) continue;
+      const clipped = clipNear(camPts);
+      if (clipped.length < 3) continue;
+      polys.push({ poly: clipped, color: it.color, alpha: it.alpha, d: depthOf(clipped) - it.bias });
+    }
+    polys.sort((p, q) => q.d - p.d);
+    for (const it of polys) {
+      ctx.globalAlpha = it.alpha;
+      ctx.beginPath();
+      const pts = it.poly.map(project);
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = it.color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // department labels (billboards, far to near)
+    const labels = [];
+    state.departments.forEach(d => {
+      const s = SLOTS[d.slot];
+      if (!s) return;
+      const c = slotCenter(s);
+      const p = toCam([c.x, 2.35, c.z], b);
+      if (p[2] > NEAR) labels.push({ p, text: d.name, color: d.color, d: p[2] });
+    });
+    const bp = toCam([(BOARD.x0 + BOARD.x1) / 2, (BOARD.y0 + BOARD.y1) / 2, BOARD.z + 0.02], b);
+    labels.push({ p: bp, text: 'لوحة المهام', color: '#ffffff', d: bp[2], dark: true, board: true });
+    labels.sort((a, z) => z.d - a.d);
+    for (const l of labels) {
+      if (l.p[2] < NEAR || l.p[2] > 40) continue;
+      const [sx, sy] = project(l.p);
+      const scale = Math.min(1.6, Math.max(0.55, 9 / l.p[2]));
+      const fs = Math.round(13 * scale);
+      ctx.font = `600 ${fs}px system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const pad = fs * 0.45;
+      const tw = ctx.measureText(l.text).width;
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = l.dark ? '#3c4a48' : l.color;
+      roundRect(ctx, sx - tw / 2 - pad, sy - fs * 0.85, tw + pad * 2, fs * 1.7, fs * 0.5);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff';
+      ctx.fillText(l.text, sx, sy);
+    }
+
+    // members (billboards, far to near)
+    const people = memberPositions(state).map(mp => {
+      const p = toCam([mp.x, 0, mp.z], b);
+      return { mp, p, d: p[2] };
+    }).filter(o => o.p[2] > NEAR).sort((a, z) => z.d - a.d);
+    memberHits = [];
+    for (const o of people) {
+      drawPerson(ctx, o, b, state);
+    }
+    drawHud(state, b);
+  }
+
+  function drawPerson(ctx, o, b, state) {
+    const { mp, p } = o;
+    const [sx, sy] = project(p);
+    const hpx = (f * 1.72) / p[2];
+    if (hpx < 6) return;
+    const bodyW = hpx * 0.34;
+    const top = sy - hpx;
+    // shadow
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = '#3d3a33';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, bodyW * 0.75, bodyW * 0.28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // body
+    const color = mp.member.color || '#73a89a';
+    ctx.fillStyle = color;
+    roundRect(ctx, sx - bodyW / 2, top + hpx * 0.3, bodyW, hpx * 0.7, bodyW * 0.35);
+    ctx.fill();
+    // head
+    const headR = hpx * 0.135;
+    ctx.fillStyle = '#e8c9a8';
+    ctx.beginPath();
+    ctx.arc(sx, top + hpx * 0.16, headR, 0, Math.PI * 2);
+    ctx.fill();
+    // hair
+    ctx.fillStyle = '#4a3b31';
+    ctx.beginPath();
+    ctx.arc(sx, top + hpx * 0.145, headR, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.fill();
+    // availability ring
+    const av = (AVAIL_COLORS[mp.member.availability] || '#5f9e7f');
+    ctx.fillStyle = av;
+    ctx.beginPath();
+    ctx.arc(sx + bodyW * 0.5, top + hpx * 0.3, Math.max(2, hpx * 0.035), 0, Math.PI * 2);
+    ctx.fill();
+    // name tag
+    if (quality !== 'low' && hpx > 46) {
+      const fs = Math.max(10, Math.min(15, hpx * 0.1));
+      ctx.font = `600 ${fs}px system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(mp.member.name).width;
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      roundRect(ctx, sx - tw / 2 - fs * 0.45, top - fs * 1.7, tw + fs * 0.9, fs * 1.35, fs * 0.6);
+      ctx.fill();
+      ctx.fillStyle = '#251f21';
+      ctx.fillText(mp.member.name, sx, top - fs * 1.0);
+    }
+    memberHits.push({ id: mp.member.id, x: sx - bodyW * 0.8, y: top - hpx * 0.2, w: bodyW * 1.6, h: hpx * 1.2 });
+  }
+
+  function drawHud(state, b) {
+    const mw = Math.min(132, W * 0.34), mh = mw * 0.72;
+    const x = W - mw - 10, y = H - mh - 10;
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    roundRect(ctx, x, y, mw, mh, 8);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+    ctx.stroke();
+    const sx = (wx) => x + 4 + ((wx - ROOM.x0) / (ROOM.x1 - ROOM.x0)) * (mw - 8);
+    const sz = (wz) => y + 4 + ((wz - ROOM.z0) / (ROOM.z1 - ROOM.z0)) * (mh - 8);
+    state.departments.forEach(d => {
+      const s = SLOTS[d.slot];
+      if (!s) return;
+      ctx.fillStyle = d.color;
+      ctx.globalAlpha = 0.5;
+      ctx.fillRect(sx(s.x0), sz(s.z0), sx(s.x1) - sx(s.x0), sz(s.z1) - sz(s.z0));
+      ctx.globalAlpha = 1;
+    });
+    ctx.fillStyle = 'rgba(115,168,154,0.35)';
+    ctx.fillRect(sx(MEETING.x0), sz(MEETING.z0), sx(MEETING.x1) - sx(MEETING.x0), sz(MEETING.z1) - sz(MEETING.z0));
+    memberPositions(state).forEach(mp => {
+      ctx.fillStyle = mp.member.color || '#73a89a';
+      ctx.beginPath();
+      ctx.arc(sx(mp.x), sz(mp.z), 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // camera marker
+    ctx.fillStyle = '#ed313e';
+    ctx.beginPath();
+    ctx.arc(sx(cam.x), sz(cam.z), 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(237,49,62,0.5)';
+    ctx.beginPath();
+    ctx.moveTo(sx(cam.x), sz(cam.z));
+    ctx.lineTo(sx(cam.x + b.fx * 3), sz(cam.z + b.fz * 3));
+    ctx.stroke();
+  }
+
+  // ---------- 2D plan ----------
+  function render2d(state) {
+    ctx.fillStyle = '#f7f3ef';
+    ctx.fillRect(0, 0, W, H);
+    const pad = 14;
+    const s = Math.min((W - pad * 2) / (ROOM.x1 - ROOM.x0), (H - pad * 2) / (ROOM.z1 - ROOM.z0));
+    const ox = (W - (ROOM.x1 - ROOM.x0) * s) / 2;
+    const oy = (H - (ROOM.z1 - ROOM.z0) * s) / 2;
+    const X = wx => ox + (wx - ROOM.x0) * s;
+    const Z = wz => oy + (wz - ROOM.z0) * s;
+    ctx.strokeStyle = '#d9cfc5';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(X(ROOM.x0), Z(ROOM.z0), (ROOM.x1 - ROOM.x0) * s, (ROOM.z1 - ROOM.z0) * s);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(X(ROOM.x0), Z(ROOM.z0), (ROOM.x1 - ROOM.x0) * s, (ROOM.z1 - ROOM.z0) * s);
+
+    state.departments.forEach(d => {
+      const sl = SLOTS[d.slot];
+      if (!sl) return;
+      const st = state.tasks.filter(t => t.deptId === d.id);
+      ctx.fillStyle = d.color;
+      ctx.globalAlpha = 0.22;
+      ctx.fillRect(X(sl.x0), Z(sl.z0), (sl.x1 - sl.x0) * s, (sl.z1 - sl.z0) * s);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = d.color;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(X(sl.x0), Z(sl.z0), (sl.x1 - sl.x0) * s, (sl.z1 - sl.z0) * s);
+      ctx.fillStyle = '#251f21';
+      ctx.font = '600 12px system-ui, Tahoma, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(d.name, X((sl.x0 + sl.x1) / 2), Z(sl.z0) + 16);
+      ctx.font = '11px system-ui, Tahoma, sans-serif';
+      ctx.fillStyle = '#585254';
+      ctx.fillText(`${st.length} مهمة`, X((sl.x0 + sl.x1) / 2), Z(sl.z1) - 8);
+    });
+    // meeting room
+    ctx.fillStyle = 'rgba(115,168,154,0.18)';
+    ctx.fillRect(X(MEETING.x0), Z(MEETING.z0), (MEETING.x1 - MEETING.x0) * s, (MEETING.z1 - MEETING.z0) * s);
+    ctx.fillStyle = '#3c4a48';
+    ctx.font = '600 12px system-ui, Tahoma, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('غرفة الاجتماعات', X((MEETING.x0 + MEETING.x1) / 2), Z((MEETING.z0 + MEETING.z1) / 2));
+    // reception
+    ctx.fillStyle = '#d8c8b4';
+    ctx.fillRect(X(8), Z(6.6), 3 * s, 1.2 * s);
+    ctx.fillStyle = '#585254';
+    ctx.font = '11px system-ui, Tahoma, sans-serif';
+    ctx.fillText('استقبال', X(9.5), Z(7.2) + 4);
+
+    memberHits = [];
+    memberPositions(state).forEach(mp => {
+      const px = X(mp.x), pz = Z(mp.z);
+      ctx.fillStyle = mp.member.color || '#73a89a';
+      ctx.beginPath();
+      ctx.arc(px, pz, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = '600 10px system-ui, Tahoma, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(mp.member.name.slice(0, 1), px, pz + 0.5);
+      memberHits.push({ id: mp.member.id, x: px - 16, y: pz - 16, w: 32, h: 32 });
+    });
+    // board
+    ctx.fillStyle = '#3c4a48';
+    ctx.fillRect(X(BOARD.x0), Z(ROOM.z0) - 2, (BOARD.x1 - BOARD.x0) * s, 6);
+    // camera
+    ctx.fillStyle = '#ed313e';
+    ctx.beginPath();
+    ctx.arc(X(cam.x), Z(cam.z), 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  // ---------- loop ----------
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const cap = quality === 'low' ? 1 : 1.75;
+    dpr = Math.min(window.devicePixelRatio || 1, cap);
+    W = Math.max(320, Math.round(rect.width));
+    H = Math.max(240, Math.round(rect.height));
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    f = Math.max(W, H) * 0.66;
+  }
+
+  function step(ts) {
+    if (!running) return;
+    const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
+    last = ts;
+    update(dt);
+    const state = getState();
+    if (mode === '3d') render3d(state); else render2d(state);
+    raf = requestAnimationFrame(step);
+  }
+
+  function update(dt) {
+    let fwd = 0, str = 0;
+    if (keys.has('w') || keys.has('arrowup')) fwd += 1;
+    if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
+    if (keys.has('a')) str -= 1;
+    if (keys.has('d')) str += 1;
+    if (keys.has('arrowleft')) cam.yaw -= 1.6 * dt;
+    if (keys.has('arrowright')) cam.yaw += 1.6 * dt;
+    fwd += -input.y;
+    str += input.x;
+    const len = Math.hypot(fwd, str);
+    if (len > 0.02) {
+      const speed = 2.7 * dt;
+      const b = camBasis();
+      const nx = (b.fx * fwd + b.rx * str) / Math.max(1, len);
+      const nz = (b.fz * fwd + b.rz * str) / Math.max(1, len);
+      moveTo(cam.x + nx * speed, cam.z + nz * speed);
+    }
+  }
+
+  function blocked(x, z) {
+    const r = 0.32;
+    if (x < ROOM.x0 + r || x > ROOM.x1 - r || z < ROOM.z0 + r || z > ROOM.z1 - r) return true;
+    if (x > MEETING.x0 - r && x < MEETING.x1 + r && z > MEETING.z0 - r && z < MEETING.z1 + r) return true;
+    for (const o of obstacles) {
+      if (x > o.x0 - r && x < o.x1 + r && z > o.z0 - r && z < o.z1 + r) return true;
+    }
+    return false;
+  }
+  function moveTo(nx, nz) {
+    if (!blocked(nx, cam.z)) cam.x = nx;
+    if (!blocked(cam.x, nz)) cam.z = nz;
+    if (onHud) onHud({ x: cam.x, z: cam.z });
+  }
+
+  // ---------- input ----------
+  let drag = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (mode !== '3d') { handleTap(e); return; }
+    drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: Date.now(), moved: 0, id: e.pointerId };
+    canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x;
+    drag.moved += Math.abs(dx) + Math.abs(e.clientY - drag.y);
+    if (mode === '3d') cam.yaw += dx * 0.005;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!drag) return;
+    const tap = drag.moved < 10 && Date.now() - drag.t < 500;
+    drag = null;
+    if (tap) handleTap(e);
+  });
+  canvas.addEventListener('pointercancel', () => { drag = null; });
+
+  function handleTap(e) {
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left, py = e.clientY - rect.top;
+    for (const h of memberHits) {
+      if (px >= h.x - 6 && px <= h.x + h.w + 6 && py >= h.y - 6 && py <= h.y + h.h + 6) {
+        onPick({ type: 'member', id: h.id });
+        return;
+      }
+    }
+    // board hit (screen rect from projected board)
+    if (mode === '3d') {
+      const b = camBasis();
+      const corners = [[BOARD.x0, BOARD.y0, BOARD.z], [BOARD.x1, BOARD.y1, BOARD.z]].map(p => toCam(p, b));
+      if (corners.every(c => c[2] > NEAR)) {
+        const a = project(corners[0]), c2 = project(corners[1]);
+        const x0 = Math.min(a[0], c2[0]), x1 = Math.max(a[0], c2[0]);
+        const y0 = Math.min(a[1], c2[1]), y1 = Math.max(a[1], c2[1]);
+        if (px >= x0 - 4 && px <= x1 + 4 && py >= y0 - 4 && py <= y1 + 4) { onPick({ type: 'board' }); return; }
+      }
+      const floor = floorAt(px, py);
+      if (floor) {
+        const dept = deptAt(floor.x, floor.z);
+        if (dept) { onPick({ type: 'dept', id: dept.id }); return; }
+        if (floor.x > MEETING.x0 && floor.x < MEETING.x1 && floor.z > MEETING.z0 && floor.z < MEETING.z1) {
+          onPick({ type: 'meeting' });
+          return;
+        }
+      }
+    } else {
+      const state = getState();
+      for (const d of state.departments) {
+        const sl = SLOTS[d.slot];
+        if (!sl) continue;
+        // convert to plan coords
+        const s = Math.min((W - 28) / (ROOM.x1 - ROOM.x0), (H - 28) / (ROOM.z1 - ROOM.z0));
+        const ox = (W - (ROOM.x1 - ROOM.x0) * s) / 2, oy = (H - (ROOM.z1 - ROOM.z0) * s) / 2;
+        const x0 = ox + (sl.x0 - ROOM.x0) * s, z0 = oy + (sl.z0 - ROOM.z0) * s;
+        const x1 = ox + (sl.x1 - ROOM.x0) * s, z1 = oy + (sl.z1 - ROOM.z0) * s;
+        if (px >= x0 && px <= x1 && py >= z0 && py <= z1) { onPick({ type: 'dept', id: d.id }); return; }
+      }
+    }
+    onPick({ type: 'empty' });
+  }
+
+  function floorAt(px, py) {
+    const b = camBasis();
+    const cx = (px - W / 2) / f, cy = -(py - H / 2) / f;
+    const dx = b.rx * cx + b.fx, dy = cy, dz = b.rz * cx + b.fz;
+    if (Math.abs(dy) < 1e-4) return null;
+    const t = (0 - cam.y) / dy;
+    if (t <= 0) return null;
+    return { x: cam.x + dx * t, z: cam.z + dz * t };
+  }
+  function deptAt(x, z) {
+    const state = getState();
+    for (const d of state.departments) {
+      const s = SLOTS[d.slot];
+      if (!s) continue;
+      if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) return d;
+    }
+    return null;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+      if (mode === '3d') { keys.add(k); e.preventDefault(); }
+    }
+  });
+  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+
+  // joystick
+  if (joystick) {
+    const knob = joystick.querySelector('.joy-knob');
+    let origin = null;
+    const setKnob = (dx, dy) => { if (knob) knob.style.transform = `translate(${dx}px, ${dy}px)`; };
+    joystick.addEventListener('pointerdown', (e) => {
+      const r = joystick.getBoundingClientRect();
+      origin = { x: r.left + r.width / 2, y: r.top + r.height / 2, id: e.pointerId };
+      joy.active = true;
+      joystick.setPointerCapture && joystick.setPointerCapture(e.pointerId);
+      e.stopPropagation();
+    });
+    joystick.addEventListener('pointermove', (e) => {
+      if (!origin || origin.id !== e.pointerId) return;
+      const max = 34;
+      let dx = e.clientX - origin.x, dy = e.clientY - origin.y;
+      const len = Math.hypot(dx, dy) || 1;
+      if (len > max) { dx = (dx / len) * max; dy = (dy / len) * max; }
+      setKnob(dx, dy);
+      input.x = dx / max;
+      input.y = dy / max;
+      e.stopPropagation();
+    });
+    const end = (e) => {
+      if (!origin || origin.id !== e.pointerId) return;
+      origin = null; joy.active = false; input.x = 0; input.y = 0; setKnob(0, 0);
+      e.stopPropagation();
+    };
+    joystick.addEventListener('pointerup', end);
+    joystick.addEventListener('pointercancel', end);
+  }
+
+  buildGeometry();
+  resize();
+  window.addEventListener('resize', () => resize());
+
+  const AVAIL_COLORS = { available: '#5f9e7f', busy: '#c9a26b', away: '#8f9bb3', offline: '#b9b4b2' };
+
+  return {
+    start() { if (running) return; running = true; last = 0; buildGeometry(); resize(); raf = requestAnimationFrame(step); },
+    stop() { running = false; cancelAnimationFrame(raf); },
+    refresh() { buildGeometry(); },
+    resize,
+    setMode(m) { mode = m; },
+    get mode() { return mode; },
+    setQuality(q) { quality = q; resize(); },
+    goToSlot(slot) {
+      const s = SLOTS[slot];
+      if (!s) return;
+      const c = slotCenter(s);
+      cam.x = c.x;
+      cam.z = Math.min(ROOM.z1 - 1, s.z1 + 2.4);
+      cam.yaw = 0;
+      mode = '3d';
+    },
+    goToMeeting() {
+      cam.x = (MEETING.x0 + MEETING.x1) / 2;
+      cam.z = MEETING.z1 + 2.6;
+      cam.yaw = 0;
+      mode = '3d';
+    },
+    goToBoard() {
+      cam.x = (BOARD.x0 + BOARD.x1) / 2;
+      cam.z = -6.2;
+      cam.yaw = 0;
+      mode = '3d';
+    },
+    goToReception() { cam.x = 9.5; cam.z = 8.4; cam.yaw = 0; mode = '3d'; },
+    look(yaw) { cam.yaw = yaw; },
+    get camera() { return cam; },
+  };
+}
+
+// ===== sheets.js =====
+// sheets.js — member, department, task and lead cards plus their edit forms.
+
+
+
+const slotLabel = i => ['مساحة ١', 'مساحة ٢', 'مساحة ٣', 'مساحة ٤', 'مساحة ٥'][i] || 'مساحة';
+const availLabel = id => (AVAILABILITY.find(a => a.id === id) || {}).label || id;
+const availColor = id => (AVAILABILITY.find(a => a.id === id) || {}).color || '#999';
+
+function memberSheet(app, id) {
+  const s = app.store.state;
+  const m = s.members.find(x => x.id === id);
+  if (!m) return;
+  const dept = s.departments.find(d => d.id === m.deptId);
+  const mine = memberTasks(s, id);
+  const last = lastActivityFor(s, id);
+  const edit = canEdit(s);
+  const body = h('div', { class: 'stack' });
+
+  body.appendChild(h('div', { class: 'row wrap gap' },
+    chip(KIND_LABEL[m.kind] || 'موظف', m.kind === 'demo' ? 'warn' : m.kind === 'ai' ? 'muted' : ''),
+    dept ? chip(dept.name, 'teal') : chip('بدون قسم', 'muted'),
+    chip(availLabel(m.availability), 'dot'),
+    m.demo ? chip('بيانات تجريبية', 'warn') : null));
+
+  if (m.kind === 'ai') {
+    body.appendChild(h('p', { class: 'note' }, 'مساعد AI غير مربوط بأي خدمة. مش بينفّذ ولا يرسل حاجة، وأي مهمة عليه بتتسجّل يدوي.'));
+  }
+
+  body.appendChild(h('div', { class: 'kv' },
+    kv('المسمى', m.role || 'غير محدد'),
+    kv('آخر تحديث', m.lastUpdate ? formatDate(m.lastUpdate) : 'مفيش'),
+    kv('المهام الحالية', String(mine.filter(t => t.status !== 'done').length)),
+    kv('آخر شغل', last ? last.title : 'مفيش')));
+
+  body.appendChild(h('h3', { class: 'sub-head' }, 'المسؤوليات'));
+  if (!m.responsibilities.length) body.appendChild(empty('مفيش مسؤوليات مسجلة.'));
+  else body.appendChild(h('ul', { class: 'list' }, m.responsibilities.map(r => h('li', {}, r))));
+
+  body.appendChild(h('h3', { class: 'sub-head' }, 'المهام'));
+  if (!mine.length) body.appendChild(empty('مفيش مهام مسندة.'));
+  else body.appendChild(h('div', { class: 'stack tight' }, mine.map(t =>
+    h('button', { class: 'task-row', type: 'button', onclick: () => { closeSheet(); setTimeout(() => taskSheet(app, t.id), 60); } },
+      h('span', { class: 'task-title' }, t.title),
+      h('span', { class: 'task-meta' }, `${STATUS_LABEL[t.status]} · ${formatDate(t.due)}`),
+      h('span', { class: 'status-pill', style: { background: (STATUSES.find(x => x.id === t.status) || {}).color } }, STATUS_LABEL[t.status])))));
+
+  const actions = [];
+  if (edit) {
+    actions.push(button('إسناد مهمة', () => { closeSheet(); setTimeout(() => taskForm(app, { ownerId: m.id }), 60); }));
+    actions.push(button('تعديل العضو', () => { closeSheet(); setTimeout(() => memberForm(app, m.id), 60); }, 'ghost'));
+    actions.push(button('حذف', () => confirmAction(`تحذف ${m.name}؟ المهام اللي عليه هتفضل بدون مسؤول.`, () => {
+      app.store.deleteMember(m.id); toast('العضو اتحذف'); app.render();
+    }), 'danger-ghost'));
+  }
+  openSheet({ title: m.name, subtitle: m.role || 'عضو فريق', body, actions });
+}
+
+function kv(k, v) {
+  return h('div', { class: 'kv-row' }, h('span', { class: 'kv-k' }, k), h('span', { class: 'kv-v' }, v));
+}
+
+function memberForm(app, id) {
+  const s = app.store.state;
+  const m = id ? s.members.find(x => x.id === id) : null;
+  const name = input({ value: m ? m.name : '', placeholder: 'اسم العضو' });
+  const role = input({ value: m ? m.role : '', placeholder: 'المسمى أو الدور' });
+  const dept = select([{ value: '', label: 'بدون قسم' }].concat(s.departments.map(d => ({ value: d.id, label: d.name }))), m ? m.deptId : (s.departments[0] || {}).id);
+  const kind = select(KINDS.map(k => ({ value: k.id, label: k.label })), m ? m.kind : 'employee');
+  const resp = textarea({ rows: 3, placeholder: 'مسؤولية في كل سطر' });
+  resp.value = m ? m.responsibilities.join('\n') : '';
+  const avail = select(AVAILABILITY.map(a => ({ value: a.id, label: a.label })), m ? m.availability : 'available');
+
+  const body = h('div', { class: 'stack' },
+    field('الاسم', name),
+    field('المسمى', role),
+    field('القسم', dept),
+    field('نوع العضو', kind, 'شخصية تجريبية للعرض، موظف بحساب، أو مساعد AI لو اتربط فعلاً.'),
+    field('حالة التوفر (يدوي)', avail, 'مفيش مصدر حقيقي للتوفر، فبتتضبط بإيدك.'),
+    field('المسؤوليات', resp));
+
+  openSheet({
+    title: m ? 'تعديل عضو' : 'إضافة عضو',
+    body,
+    actions: [
+      button(m ? 'حفظ' : 'إضافة', () => {
+        const responsibilities = resp.value.split('\n').map(x => x.trim()).filter(Boolean);
+        if (!name.value.trim()) { toast('اكتب اسم العضو', 'err'); return; }
+        if (m) app.store.updateMember(m.id, { name: name.value.trim(), role: role.value.trim(), deptId: dept.value || null, kind: kind.value, responsibilities, availability: avail.value });
+        else app.store.addMember({ name: name.value, role: role.value, deptId: dept.value || null, kind: kind.value, responsibilities });
+        closeSheet(); toast(m ? 'العضو اتحدّث' : 'العضو اتضاف'); app.render();
+      }),
+      button('إلغاء', closeSheet, 'ghost'),
+    ],
+  });
+}
+
+function deptSheet(app, id) {
+  const s = app.store.state;
+  const d = s.departments.find(x => x.id === id);
+  if (!d) return;
+  const st = deptStats(s, id);
+  const edit = canEdit(s);
+  const body = h('div', { class: 'stack' });
+  body.appendChild(h('div', { class: 'row wrap gap' },
+    chip(`${st.members} عضو`, 'teal'),
+    chip(`${st.total} مهمة`, ''),
+    chip(`${st.counts.review} بانتظار المراجعة`, 'warn')));
+  body.appendChild(h('h3', { class: 'sub-head' }, 'الفريق'));
+  if (!st.membersList.length) body.appendChild(empty('مفيش أعضاء في القسم.'));
+  else body.appendChild(h('div', { class: 'stack tight' }, st.membersList.map(m =>
+    h('button', { class: 'task-row', type: 'button', onclick: () => { closeSheet(); setTimeout(() => memberSheet(app, m.id), 60); } },
+      h('span', { class: 'task-title' }, m.name),
+      h('span', { class: 'task-meta' }, m.role || ''),
+      h('span', { class: 'dot', style: { background: availColor(m.availability) } })))));
+  body.appendChild(h('h3', { class: 'sub-head' }, 'مهام القسم'));
+  if (!st.tasks.length) body.appendChild(empty('مفيش مهام على القسم.'));
+  else body.appendChild(h('div', { class: 'stack tight' }, st.tasks.map(t =>
+    h('button', { class: 'task-row', type: 'button', onclick: () => { closeSheet(); setTimeout(() => taskSheet(app, t.id), 60); } },
+      h('span', { class: 'task-title' }, t.title),
+      h('span', { class: 'task-meta' }, `${STATUS_LABEL[t.status]} · ${formatDate(t.due)}`)))));
+  const actions = [];
+  if (edit) {
+    actions.push(button('إضافة مهمة للقسم', () => { closeSheet(); setTimeout(() => taskForm(app, { deptId: d.id }), 60); }));
+    actions.push(button('تعديل القسم', () => { closeSheet(); setTimeout(() => deptForm(app, d.id), 60); }, 'ghost'));
+  }
+  openSheet({ title: d.name, subtitle: 'قسم', body, actions });
+}
+
+function deptForm(app, id) {
+  const s = app.store.state;
+  const d = id ? s.departments.find(x => x.id === id) : null;
+  const name = input({ value: d ? d.name : '', placeholder: 'اسم القسم' });
+  const color = h('input', { class: 'input color', type: 'color', value: d ? d.color : DEPT_COLORS[s.departments.length % DEPT_COLORS.length] });
+  const slot = select(Array.from({ length: SLOT_COUNT }, (_, i) => ({ value: i, label: slotLabel(i) })), d ? d.slot : 0);
+  const body = h('div', { class: 'stack' },
+    field('الاسم', name),
+    field('اللون', color),
+    field('المساحة في المكتب', slot, 'كل قسم بياخد مساحة في المقر. غيّر المساحة لتغيير شكل المكتب.'));
+  openSheet({
+    title: d ? 'تعديل قسم' : 'إضافة قسم',
+    body,
+    actions: [
+      button(d ? 'حفظ' : 'إضافة', () => {
+        if (!name.value.trim()) { toast('اكتب اسم القسم', 'err'); return; }
+        if (d) app.store.updateDepartment(d.id, { name: name.value.trim(), color: color.value, slot: Number(slot.value) });
+        else app.store.addDepartment({ name: name.value, color: color.value, slot: Number(slot.value) });
+        closeSheet(); app.render(); toast('تم');
+      }),
+      button('إلغاء', closeSheet, 'ghost'),
+    ],
+  });
+}
+
+function taskSheet(app, id) {
+  const s = app.store.state;
+  const t = s.tasks.find(x => x.id === id);
+  if (!t) return;
+  const owner = s.members.find(m => m.id === t.ownerId);
+  const dept = s.departments.find(d => d.id === t.deptId);
+  const edit = canEdit(s);
+  const client = s.viewer.mode === 'client';
+  const body = h('div', { class: 'stack' });
+  body.appendChild(h('div', { class: 'row wrap gap' },
+    chip(STATUS_LABEL[t.status], 'status-' + t.status),
+    dept ? chip(dept.name, 'teal') : chip('بدون قسم', 'muted'),
+    t.priority === 'high' ? chip('أولوية عالية', 'warn') : null,
+    t.demo ? chip('تجريبي', 'warn') : null));
+  body.appendChild(h('div', { class: 'kv' },
+    kv('المشروع', t.project || 'بدون مشروع'),
+    kv('المسؤول', owner ? owner.name : 'بدون مسؤول'),
+    kv('الموعد', formatDate(t.due)),
+    kv('المخرج المطلوب', t.output || 'غير محدد')));
+
+  if (!client) {
+    body.appendChild(h('h3', { class: 'sub-head' }, 'سجل التسليم'));
+    if (!t.history.length) body.appendChild(empty('مفيش تسليمات مسجلة.'));
+    else body.appendChild(h('ol', { class: 'timeline' }, t.history.slice().reverse().map(ev =>
+      h('li', {},
+        h('div', { class: 'tl-top' }, h('strong', {}, ev.what || (ev.action === 'create' ? 'إنشاء المهمة' : 'تحديث')), h('span', { class: 'tl-when' }, formatDate(ev.at))),
+        h('div', { class: 'tl-meta' }, ev.byName || ''),
+        ev.from && ev.to ? h('div', { class: 'tl-meta' }, `${STATUS_LABEL[ev.from.status] || ''} ← ${STATUS_LABEL[ev.to.status] || ''}`) : null,
+        ev.note ? h('div', { class: 'tl-note' }, ev.note) : null))));
+  } else {
+    body.appendChild(h('h3', { class: 'sub-head' }, 'حالة التسليم'));
+    body.appendChild(h('p', { class: 'note' }, t.output ? `المخرج: ${t.output}` : 'المخرج لسه مش محدد.'));
+  }
+
+  const actions = [];
+  if (edit) {
+    actions.push(button('نقل / تسليم', () => { closeSheet(); setTimeout(() => moveForm(app, t.id), 60); }));
+    actions.push(button('تعديل', () => { closeSheet(); setTimeout(() => taskForm(app, { taskId: t.id }), 60); }, 'ghost'));
+    actions.push(button('حذف', () => confirmAction('تحذف المهمة؟', () => { app.store.deleteTask(t.id); toast('المهمة اتحذفت'); app.render(); }), 'danger-ghost'));
+  }
+  openSheet({ title: t.title, subtitle: t.project || 'مهمة', body, actions });
+}
+
+function taskForm(app, opts = {}) {
+  const s = app.store.state;
+  const existing = opts.taskId ? s.tasks.find(x => x.id === opts.taskId) : null;
+  const title = input({ value: existing ? existing.title : '', placeholder: 'عنوان المهمة' });
+  const project = input({ value: existing ? existing.project : (s.projects[0] || ''), placeholder: 'اسم المشروع', list: 'projects-list' });
+  const ownerSel = select([{ value: '', label: 'بدون مسؤول' }].concat(s.members.map(m => ({ value: m.id, label: `${m.name} — ${(s.departments.find(d => d.id === m.deptId) || {}).name || 'بدون قسم'}` }))),
+    existing ? existing.ownerId : (opts.ownerId || (s.members[0] || {}).id));
+  const deptSel = select([{ value: '', label: 'حسب القسم' }].concat(s.departments.map(d => ({ value: d.id, label: d.name }))), existing ? existing.deptId : (opts.deptId || ''));
+  const due = h('input', { class: 'input', type: 'date', value: existing ? existing.due : localDate(new Date()) });
+  const status = select(STATUSES.map(x => ({ value: x.id, label: x.label })), existing ? existing.status : 'new');
+  const output = input({ value: existing ? existing.output : '', placeholder: 'المخرج المطلوب' });
+  const priority = select([{ value: 'normal', label: 'عادية' }, { value: 'high', label: 'عالية' }], existing ? existing.priority : 'normal');
+  const datalist = h('datalist', { id: 'projects-list' }, s.projects.map(p => h('option', { value: p })));
+
+  const body = h('div', { class: 'stack' },
+    field('العنوان', title),
+    field('المشروع', project),
+    field('المسؤول عن التسليم', ownerSel, 'مسؤول واحد فقط.'),
+    field('القسم', deptSel),
+    field('الموعد', due),
+    field('الحالة', status),
+    field('المخرج المطلوب', output),
+    field('الأولوية', priority),
+    datalist);
+
+  openSheet({
+    title: existing ? 'تعديل مهمة' : 'مهمة جديدة',
+    body,
+    actions: [
+      button(existing ? 'حفظ' : 'إضافة', () => {
+        if (!title.value.trim()) { toast('اكتب عنوان المهمة', 'err'); return; }
+        const owner = s.members.find(m => m.id === ownerSel.value);
+        const payload = {
+          title: title.value.trim(), project: project.value.trim(), ownerId: ownerSel.value || null,
+          deptId: deptSel.value || (owner ? owner.deptId : null), due: due.value, status: status.value,
+          output: output.value.trim(), priority: priority.value,
+        };
+        if (existing) {
+          app.store.updateTask(existing.id, payload, { what: 'تعديل بيانات المهمة' });
+          toast('المهمة اتحدّثت');
+        } else {
+          app.store.addTask(payload);
+          toast('المهمة اتضافت');
+        }
+        if (payload.project) app.store.addProject(payload.project);
+        closeSheet(); app.render();
+      }),
+      button('إلغاء', closeSheet, 'ghost'),
+    ],
+  });
+}
+
+function moveForm(app, taskId) {
+  const s = app.store.state;
+  const t = s.tasks.find(x => x.id === taskId);
+  if (!t) return;
+  const status = select(STATUSES.map(x => ({ value: x.id, label: x.label })), t.status);
+  const dept = select([{ value: '', label: 'نفس القسم' }].concat(s.departments.map(d => ({ value: d.id, label: d.name }))), t.deptId || '');
+  const owner = select([{ value: '', label: 'نفس المسؤول' }].concat(s.members.map(m => ({ value: m.id, label: m.name }))), '');
+  const what = textarea({ rows: 3, placeholder: 'إيه اللي اتسلّم في الخطوة دي؟' });
+  what.value = t.output || '';
+  const note = input({ placeholder: 'ملاحظة (اختياري)' });
+  const body = h('div', { class: 'stack' },
+    field('الحالة الجديدة', status),
+    field('القسم', dept, 'لو المهمة بتروح قسم تاني، سجّل مين سلّمها وإيه اللي اتسلّم.'),
+    field('المسؤول الجاي', owner),
+    field('اللي اتسلّم', what, 'بيتسجّل في سجل التسليم ومعاه اسم اللي نقله.'),
+    field('ملاحظة', note));
+  openSheet({
+    title: 'نقل المهمة',
+    subtitle: t.title,
+    body,
+    actions: [
+      button('سجّل النقل', () => {
+        const changes = { status: status.value };
+        if (dept.value) changes.deptId = dept.value;
+        if (owner.value) changes.ownerId = owner.value;
+        app.store.moveTask(t.id, changes, { what: what.value, note: note.value, by: viewerName(s) });
+        toast('اتسجل التسليم');
+        closeSheet(); app.render();
+      }),
+      button('إلغاء', closeSheet, 'ghost'),
+    ],
+  });
+}
+
+function leadForm(app, id) {
+  const s = app.store.state;
+  const l = id ? s.leads.find(x => x.id === id) : null;
+  const name = input({ value: l ? l.name : '', placeholder: 'اسم العميل المحتمل' });
+  const company = input({ value: l ? l.company : '', placeholder: 'الشركة' });
+  const stage = select(LEAD_STAGES.map(x => ({ value: x, label: x })), l ? l.stage : 'جديد');
+  const lastContact = h('input', { class: 'input', type: 'date', value: l ? l.lastContact : localDate(new Date()) });
+  const nextAction = input({ value: l ? l.nextAction : '', placeholder: 'الإجراء التالي' });
+  const nextDate = h('input', { class: 'input', type: 'date', value: l ? l.nextActionDate : '' });
+  const body = h('div', { class: 'stack' },
+    field('الاسم', name), field('الشركة', company), field('المرحلة', stage),
+    field('آخر تواصل', lastContact), field('الإجراء التالي', nextAction), field('موعد الإجراء', nextDate));
+  openSheet({
+    title: l ? 'تعديل عميل محتمل' : 'عميل محتمل جديد',
+    body,
+    actions: [
+      button(l ? 'حفظ' : 'إضافة', () => {
+        const payload = { name: name.value.trim(), company: company.value.trim(), stage: stage.value, lastContact: lastContact.value, nextAction: nextAction.value.trim(), nextActionDate: nextDate.value };
+        if (!payload.name) { toast('اكتب الاسم', 'err'); return; }
+        if (l) app.store.updateLead(l.id, payload); else app.store.addLead(payload);
+        closeSheet(); app.render(); toast('تم');
+      }),
+      button('إلغاء', closeSheet, 'ghost'),
+    ],
+  });
+}
+
+function quickAddSheet(app) {
+  const edit = canEdit(app.store.state);
+  const body = h('div', { class: 'stack' },
+    edit ? button('مهمة جديدة', () => { closeSheet(); setTimeout(() => taskForm(app), 60); }) : null,
+    edit ? button('عضو جديد', () => { closeSheet(); setTimeout(() => memberForm(app), 60); }, 'ghost') : null,
+    edit ? button('قسم جديد', () => { closeSheet(); setTimeout(() => deptForm(app), 60); }, 'ghost') : null,
+    !edit ? empty('التعديل متاح للمالك فقط.') : null);
+  openSheet({ title: 'إضافة', body });
+}
+
+function tasksVisibleFor(app) { return tasksForViewer(app.store.state); }
+
+// ===== ui-tabs.js =====
+// ui-tabs.js — the task board, today panel, team, leads and settings screens.
+
+
+
+
+const deptName = (s, id) => (s.departments.find(d => d.id === id) || {}).name || 'بدون قسم';
+const memberName = (s, id) => (s.members.find(m => m.id === id) || {}).name || 'بدون مسؤول';
+const availDot = id => (AVAILABILITY.find(a => a.id === id) || {}).color || '#b9b4b2';
+
+function renderTasks(app, root) {
+  const s = app.store.state;
+  const edit = canEdit(s);
+  const filterState = app.filters;
+  clear(root);
+  const head = h('div', { class: 'tab-head' },
+    h('h2', { class: 'tab-title' }, 'المهام'),
+    h('div', { class: 'row gap' },
+      edit ? button('＋ مهمة', () => taskForm(app), 'primary sm') : null));
+  root.appendChild(head);
+
+  const deptOpts = [{ value: '', label: 'كل الأقسام' }].concat(s.departments.map(d => ({ value: d.id, label: d.name })));
+  const ownerOpts = [{ value: '', label: 'كل المسؤولين' }].concat(s.members.map(m => ({ value: m.id, label: m.name })));
+  const filters = h('div', { class: 'filters' },
+    select(deptOpts, filterState.dept, { onchange: e => { filterState.dept = e.target.value; app.render(); } }),
+    select(ownerOpts, filterState.owner, { onchange: e => { filterState.owner = e.target.value; app.render(); } }),
+    input({ placeholder: 'بحث', value: filterState.q, oninput: e => { filterState.q = e.target.value; renderColumns(); } }));
+  root.appendChild(filters);
+
+  const board = h('div', { class: 'board' });
+  root.appendChild(board);
+
+  function visible() {
+    let list = tasksForViewer(s);
+    if (filterState.dept) list = list.filter(t => t.deptId === filterState.dept);
+    if (filterState.owner) list = list.filter(t => t.ownerId === filterState.owner);
+    if (filterState.q) {
+      const q = filterState.q.trim();
+      list = list.filter(t => (t.title + ' ' + t.project + ' ' + t.output).includes(q));
+    }
+    return list;
+  }
+  function renderColumns() {
+    clear(board);
+    const list = visible();
+    STATUSES.forEach(st => {
+      const items = list.filter(t => t.status === st.id).sort((a, b) => (a.due > b.due ? 1 : -1));
+      const col = h('section', { class: 'col' },
+        h('header', { class: 'col-head' },
+          h('span', { class: 'col-dot', style: { background: st.color } }),
+          h('span', { class: 'col-title' }, st.label),
+          h('span', { class: 'col-count' }, String(items.length))),
+        h('div', { class: 'col-body' },
+          items.length ? items.map(t => taskCard(app, s, t, edit)) : h('p', { class: 'col-empty' }, 'مفيش')));
+      board.appendChild(col);
+    });
+  }
+  renderColumns();
+}
+
+function taskCard(app, s, t, edit) {
+  const overdue = isOverdue(t);
+  return h('button', { class: 'card', type: 'button', onclick: () => taskSheet(app, t.id) },
+    h('div', { class: 'card-top' },
+      h('span', { class: 'card-title' }, t.title),
+      t.priority === 'high' ? h('span', { class: 'flag' }, '!') : null),
+    h('div', { class: 'card-meta' },
+      h('span', {}, memberName(s, t.ownerId)),
+      h('span', { class: 'sep' }, '·'),
+      h('span', {}, deptName(s, t.deptId))),
+    h('div', { class: 'card-foot' },
+      h('span', { class: 'due' + (overdue ? ' late' : '') }, overdue ? `متأخر · ${formatDate(t.due)}` : formatDate(t.due)),
+      t.demo ? h('span', { class: 'mini' }, 'تجريبي') : null,
+      edit ? h('span', { class: 'mini move', onclick: (e) => { e.stopPropagation(); moveForm(app, t.id); } }, 'نقل') : null));
+}
+
+function renderToday(app, root) {
+  const s = app.store.state;
+  const b = todayBuckets(s);
+  const edit = canEdit(s);
+  clear(root);
+  root.appendChild(h('div', { class: 'tab-head' },
+    h('h2', { class: 'tab-title' }, 'لوحة اليوم'),
+    h('span', { class: 'muted small' }, formatDate(localDate(new Date())))));
+
+  const group = (title, items, renderItem, tone) => h('section', { class: 'panel' + (tone ? ' ' + tone : '') },
+    h('h3', { class: 'panel-head' }, title, h('span', { class: 'col-count' }, String(items.length))),
+    items.length ? h('div', { class: 'stack tight' }, items.map(renderItem)) : h('p', { class: 'col-empty' }, 'مفيش'));
+
+  root.appendChild(group('متأخر', b.overdue, t => taskCard(app, s, t, edit), 'danger'));
+  root.appendChild(group('المطلوب اليوم', b.dueToday, t => taskCard(app, s, t, edit)));
+  root.appendChild(group('بانتظار قرارك', b.decision, t => h('div', { class: 'decide' },
+    taskCard(app, s, t, edit),
+    edit ? h('div', { class: 'row gap pad' },
+      button('اعتماد', () => {
+        app.store.moveTask(t.id, { status: 'done' }, { what: t.output || 'اتعتمد من المالك', by: viewerName(s), note: 'اعتماد المالك' });
+        toast('اتعتمدت'); app.render();
+      }, 'primary sm'),
+      button('إرجاع', () => moveForm(app, t.id), 'ghost sm')) : null), 'warn'));
+  if (canSeeLeads(s)) {
+    root.appendChild(group('متابعات عملاء مستحقة', b.leadsDue, l => h('button', { class: 'task-row', type: 'button', onclick: () => leadForm(app, l.id) },
+      h('span', { class: 'task-title' }, `${l.name} — ${l.stage}`),
+      h('span', { class: 'task-meta' }, l.nextAction || 'بدون إجراء'),
+      h('span', { class: 'due late' }, formatDate(l.nextActionDate)))));
+  }
+}
+
+function renderTeam(app, root) {
+  const s = app.store.state;
+  const edit = canEdit(s);
+  clear(root);
+  root.appendChild(h('div', { class: 'tab-head' },
+    h('h2', { class: 'tab-title' }, 'الفريق'),
+    edit ? button('＋ عضو', () => memberForm(app), 'primary sm') : null));
+  const list = s.viewer.mode === 'team' && s.viewer.memberId
+    ? s.members.filter(m => m.id === s.viewer.memberId)
+    : s.members;
+  if (!list.length) { root.appendChild(empty('مفيش أعضاء. ضيف عضو من الزر فوق.')); return; }
+  const grid = h('div', { class: 'team-grid' });
+  list.forEach(m => {
+    const mine = memberTasks(s, m.id);
+    const open = mine.filter(t => t.status !== 'done').length;
+    grid.appendChild(h('button', { class: 'member-card', type: 'button', onclick: () => memberSheet(app, m.id) },
+      h('div', { class: 'avatar', style: { background: m.color || '#73a89a' } }, m.name.slice(0, 1)),
+      h('div', { class: 'member-info' },
+        h('div', { class: 'member-name' }, m.name),
+        h('div', { class: 'member-role' }, m.role || deptName(s, m.deptId)),
+        h('div', { class: 'row gap tiny' },
+          h('span', { class: 'dot', style: { background: availDot(m.availability) } }),
+          h('span', { class: 'mini' }, (AVAILABILITY.find(a => a.id === m.availability) || {}).label || ''),
+          h('span', { class: 'mini' }, `${open} مهمة مفتوحة`),
+          m.demo ? h('span', { class: 'mini warn' }, 'تجريبي') : null))));
+  });
+  root.appendChild(grid);
+}
+
+function renderLeads(app, root) {
+  const s = app.store.state;
+  const edit = canEdit(s);
+  clear(root);
+  root.appendChild(h('div', { class: 'tab-head' },
+    h('h2', { class: 'tab-title' }, 'العملاء المحتملون'),
+    edit ? button('＋ عميل', () => leadForm(app), 'primary sm') : null));
+  if (!s.settings.showLeads) {
+    root.appendChild(empty('سجل العملاء مقفول من الإعدادات.'));
+    return;
+  }
+  if (!s.leads.length) { root.appendChild(empty('مفيش عملاء محتملين.')); return; }
+  LEAD_STAGES.forEach(stage => {
+    const items = s.leads.filter(l => l.stage === stage);
+    if (!items.length) return;
+    root.appendChild(h('section', { class: 'panel' },
+      h('h3', { class: 'panel-head' }, stage, h('span', { class: 'col-count' }, String(items.length))),
+      h('div', { class: 'stack tight' }, items.map(l => h('button', { class: 'task-row', type: 'button', onclick: () => leadForm(app, l.id) },
+        h('span', { class: 'task-title' }, l.name + (l.company ? ' — ' + l.company : '')),
+        h('span', { class: 'task-meta' }, `آخر تواصل ${formatDate(l.lastContact)} · ${l.nextAction || 'بدون إجراء'}`),
+        l.nextActionDate ? h('span', { class: 'due' + (l.nextActionDate <= localDate(new Date()) ? ' late' : '') }, formatDate(l.nextActionDate)) : null)))));
+  });
+}
+
+function renderSettings(app, root) {
+  const s = app.store.state;
+  clear(root);
+  root.appendChild(h('div', { class: 'tab-head' }, h('h2', { class: 'tab-title' }, 'الإعدادات')));
+
+  // identity
+  const nameInput = input({ value: s.company });
+  root.appendChild(h('section', { class: 'panel' },
+    h('h3', { class: 'panel-head' }, 'الهوية'),
+    h('div', { class: 'stack' },
+      field('اسم الشركة أو المشروع', nameInput),
+      h('div', { class: 'row gap' }, button('حفظ الاسم', () => { app.store.setCompany(nameInput.value); toast('تم'); app.render(); }, 'primary sm')))));
+
+  // view & permissions
+  const viewer = s.viewer || { mode: 'owner' };
+  const modeSel = select([
+    { value: 'owner', label: 'المالك — كل الصلاحيات' },
+    { value: 'team', label: 'عرض كعضو فريق' },
+    { value: 'client', label: 'عرض كعميل' },
+  ], viewer.mode, { onchange: e => { app.store.setViewer({ mode: e.target.value, memberId: s.members[0] ? s.members[0].id : null }); app.render(); } });
+  const memberSel = select(s.members.map(m => ({ value: m.id, label: m.name })), viewer.memberId, { onchange: e => { app.store.setViewer({ memberId: e.target.value }); app.render(); } });
+  const scopeSel = select([{ value: 'dept', label: 'شغل قسمه ومهامه' }, { value: 'all', label: 'كل الشغل' }], s.settings.teamScope, { onchange: e => { app.store.setSetting('teamScope', e.target.value); app.render(); } });
+  const projectSel = select(s.projects.map(p => ({ value: p, label: p })), viewer.project, { onchange: e => { app.store.setViewer({ project: e.target.value }); app.render(); } });
+
+  root.appendChild(h('section', { class: 'panel' },
+    h('h3', { class: 'panel-head' }, 'الصلاحيات والعرض'),
+    h('div', { class: 'stack' },
+      field('اعرض التطبيق كـ', modeSel, 'المالك بيدير كل حاجة. الفريق بيشوف شغله. العميل بيشوف مشروعه ومخرجاته بس.'),
+      viewer.mode === 'team' ? field('العضو', memberSel) : null,
+      viewer.mode === 'team' ? field('نطاق شغل الفريق', scopeSel) : null,
+      viewer.mode === 'client' ? field('مشروع العميل', projectSel) : null)));
+
+  // display
+  const qualitySel = select([{ value: 'auto', label: 'تلقائي' }, { value: 'low', label: 'خفيف (أسرع)' }], s.settings.quality, { onchange: e => { app.store.setSetting('quality', e.target.value); app.render(); } });
+  const leadsToggle = h('input', { type: 'checkbox', checked: s.settings.showLeads, onchange: e => { app.store.setSetting('showLeads', e.target.checked); app.render(); } });
+  root.appendChild(h('section', { class: 'panel' },
+    h('h3', { class: 'panel-head' }, 'العرض'),
+    h('div', { class: 'stack' },
+      field('جودة الرسم', qualitySel, 'خفيف بيقلل دقة الرسم للموبايلات القديمة.'),
+      h('label', { class: 'check-row' }, leadsToggle, h('span', {}, 'إظهار سجل العملاء المحتملين')))));
+
+  // departments
+  const deptList = h('div', { class: 'stack tight' });
+  s.departments.slice().sort((a, b) => a.slot - b.slot).forEach(d => {
+    const st = deptStats(s, d.id);
+    deptList.appendChild(h('div', { class: 'manage-row' },
+      h('span', { class: 'swatch', style: { background: d.color } }),
+      h('button', { class: 'link', type: 'button', onclick: () => deptSheet(app, d.id) }, d.name),
+      h('span', { class: 'mini' }, `مساحة ${d.slot + 1} · ${st.members} عضو · ${st.total} مهمة`),
+      h('span', { class: 'row gap tiny' },
+        h('button', { class: 'mini-btn', type: 'button', onclick: () => deptForm(app, d.id) }, 'تعديل'),
+        h('button', { class: 'mini-btn danger', type: 'button', onclick: () => confirmAction(`تحذف قسم ${d.name}؟`, () => { app.store.deleteDepartment(d.id); app.render(); }) }, 'حذف'))));
+  });
+  root.appendChild(h('section', { class: 'panel' },
+    h('h3', { class: 'panel-head' }, 'الأقسام والمساحات', h('span', { class: 'col-count' }, String(s.departments.length))),
+    deptList,
+    h('div', { class: 'row gap pad' }, button('＋ قسم', () => deptForm(app), 'ghost sm'))));
+
+  // members
+  const memList = h('div', { class: 'stack tight' });
+  s.members.forEach(m => {
+    memList.appendChild(h('div', { class: 'manage-row' },
+      h('span', { class: 'swatch round', style: { background: m.color } }),
+      h('button', { class: 'link', type: 'button', onclick: () => memberSheet(app, m.id) }, m.name),
+      h('span', { class: 'mini' }, `${KIND_LABEL[m.kind]} · ${deptName(s, m.deptId)}`),
+      h('span', { class: 'row gap tiny' },
+        h('button', { class: 'mini-btn', type: 'button', onclick: () => memberForm(app, m.id) }, 'تعديل'),
+        h('button', { class: 'mini-btn danger', type: 'button', onclick: () => confirmAction(`تحذف ${m.name}؟`, () => { app.store.deleteMember(m.id); app.render(); }) }, 'حذف'))));
+  });
+  root.appendChild(h('section', { class: 'panel' },
+    h('h3', { class: 'panel-head' }, 'الفريق', h('span', { class: 'col-count' }, String(s.members.length))),
+    memList,
+    h('div', { class: 'row gap pad' }, button('＋ عضو', () => memberForm(app), 'ghost sm'))));
+
+  // integrations
+  const integrations = [
+    ['تقويم Google', 'مزامنة المواعيد والمهام'],
+    ['CRM خارجي', 'سحب العملاء المحتملين'],
+    ['إدارة مهام خارجية', 'Trello / Asana / Notion'],
+    ['ملفات Google Drive', 'ربط المخرجات بالملفات'],
+    ['إرسال بريد أو واتساب', 'إرسال خارجي'],
+    ['مساعد AI', 'تنفيذ مهام تلقائي'],
+  ];
+  root.appendChild(h('section', { class: 'panel' },
+    h('h3', { class: 'panel-head' }, 'الربط والتكاملات'),
+    h('p', { class: 'note' }, 'كل التكاملات غير متصلة في النسخة دي. التطبيق مش بيرسل ولا بينشر أي حاجة خارجية، ومفيش أي مساعد بينفّذ حاجة لوحده.'),
+    h('div', { class: 'stack tight' }, integrations.map(([name, desc]) =>
+      h('div', { class: 'manage-row disabled' },
+        h('span', { class: 'mini strong' }, name),
+        h('span', { class: 'mini' }, desc),
+        h('span', { class: 'chip muted' }, 'غير متصل'))))));
+
+  // data
+  const fileInput = h('input', { type: 'file', accept: 'application/json', class: 'hidden', onchange: (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try { app.store.importJson(String(reader.result)); toast('البيانات اتحمّلت'); app.render(); }
+      catch (err) { toast('الملف مش صالح', 'err'); }
+    };
+    reader.readAsText(f);
+  } });
+  root.appendChild(h('section', { class: 'panel' },
+    h('h3', { class: 'panel-head' }, 'البيانات'),
+    h('p', { class: 'note' }, `كل حاجة بتتحفظ على المتصفح ده لوحده. آخر حفظ: ${app.store.lastSaved ? app.store.lastSaved.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : 'لسه'}.`),
+    h('div', { class: 'row wrap gap' },
+      button('نسخة احتياطية', () => downloadBackup(app), 'ghost sm'),
+      button('استرجاع نسخة', () => fileInput.click(), 'ghost sm'),
+      button('مسح البيانات التجريبية', () => confirmAction('هيمسح كل الصفوف المعلّمة كتجريبية ويسيب اللي انت ضفته.', () => { app.store.clearDemo(); app.render(); toast('اتمسحت'); }), 'ghost sm'),
+      button('رجّع البيانات التجريبية', () => confirmAction('هيرجع البيانات التجريبية من الأول.', () => { app.store.resetDemo(); app.render(); toast('رجعت'); }), 'ghost sm'),
+      button('مسح كل حاجة', () => confirmAction('هيمسح كل الأقسام والأعضاء والمهام.', () => { app.store.clearAll(); app.render(); toast('اتمسح الكل'); }), 'danger-ghost sm')),
+    fileInput));
+}
+
+function downloadBackup(app) {
+  try {
+    const blob = new Blob([app.store.exportJson()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = h('a', { href: url, download: `voffice-${localDate(new Date())}.json` });
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+    toast('نزلت النسخة');
+  } catch (e) {
+    toast('التنزيل مش متاح هنا', 'err');
+  }
+}
+
+// ===== ui-office.js =====
+// ui-office.js — the 3D stage: canvas, HUD, joystick and the quick-nav map.
+
+
+
+
+
+function setupOffice(app) {
+  const canvas = $('#stage');
+  const joystick = $('#joystick');
+  const scene = createScene({
+    canvas,
+    joystick,
+    getState: () => app.store.state,
+    onPick: pick,
+    onHud: updateZone,
+  });
+  app.scene = scene;
+  scene.setQuality(app.store.state.settings.quality === 'low' ? 'low' : 'auto');
+  scene.start();
+
+  $('#office-map').addEventListener('click', openMap);
+  $('#office-view').addEventListener('click', () => {
+    const next = scene.mode === '3d' ? '2d' : '3d';
+    scene.setMode(next);
+    $('#office-view').textContent = next === '3d' ? 'عرض 2D' : 'عرض 3D';
+    $('#joystick').style.display = next === '3d' ? '' : 'none';
+    $('#office-hint').textContent = next === '3d'
+      ? 'اسحب بإيدك تبص حوالين · المقبض بيمشيك · دوس على أي شخص أو قسم'
+      : 'دوس على أي قسم أو شخص في المخطط';
+  });
+  $('#office-add').addEventListener('click', () => quickAddSheet(app));
+  updateZone({ x: scene.camera.x, z: scene.camera.z });
+
+  function pick(hit) {
+    if (hit.type === 'member') memberSheet(app, hit.id);
+    else if (hit.type === 'dept') deptSheet(app, hit.id);
+    else if (hit.type === 'board') app.go('tasks');
+    else if (hit.type === 'meeting') {
+      openSheet({
+        title: 'غرفة الاجتماعات',
+        subtitle: 'مساحة في المقر',
+        body: h('div', { class: 'stack' },
+          h('p', { class: 'note' }, 'الغرفة موجودة كمكان للاجتماعات. مفيش حجز مربوط بتقويم، فالحجز الخارجي معطّل في النسخة دي.'),
+          h('p', { class: 'note' }, 'تقدر تعرض مهام أي قسم وتنقلها من لوحة المهام.')),
+      });
+    }
+  }
+
+  function updateZone(pos) {
+    const state = app.store.state;
+    let label = 'الممر';
+    if (pos.x > MEETING.x0 && pos.x < MEETING.x1 && pos.z > MEETING.z0 && pos.z < MEETING.z1) label = 'غرفة الاجتماعات';
+    else {
+      for (const d of state.departments) {
+        const s = SLOTS[d.slot];
+        if (!s) continue;
+        if (pos.x >= s.x0 && pos.x <= s.x1 && pos.z >= s.z0 && pos.z <= s.z1) { label = d.name; break; }
+      }
+      if (label === 'الممر' && pos.z > 5.2 && pos.x > 6) label = 'الاستقبال';
+    }
+    const el = $('#office-zone');
+    if (el) el.textContent = label;
+  }
+
+  function openMap() {
+    const state = app.store.state;
+    const body = h('div', { class: 'stack' });
+    body.appendChild(h('div', { class: 'map-list' },
+      navRow('الاستقبال', 'المدخل', () => scene.goToReception()),
+      navRow('غرفة الاجتماعات', 'مساحة اجتماعات', () => scene.goToMeeting()),
+      navRow('لوحة المهام', 'على الحيطة الخلفية', () => { scene.goToBoard(); })));
+    state.departments.slice().sort((a, b) => a.slot - b.slot).forEach(d =>
+      body.appendChild(h('div', { class: 'map-list' },
+        navRow(d.name, `مساحة ${d.slot + 1}`, () => scene.goToSlot(d.slot), d.color))));
+    openSheet({ title: 'خريطة المقر', subtitle: 'روح على طول', body, actions: [button('إغلاق', closeSheet, 'ghost')] });
+  }
+  function navRow(name, sub, go, color) {
+    return h('button', { class: 'nav-row', type: 'button', onclick: () => { go(); closeSheet(); syncViewLabel(); } },
+      color ? h('span', { class: 'swatch', style: { background: color } }) : null,
+      h('span', { class: 'nav-name' }, name),
+      h('span', { class: 'mini' }, sub));
+  }
+  function syncViewLabel() {
+    $('#office-view').textContent = scene.mode === '3d' ? 'عرض 2D' : 'عرض 3D';
+    $('#joystick').style.display = scene.mode === '3d' ? '' : 'none';
+  }
+  app.syncOfficeView = syncViewLabel;
+  return scene;
+}
+
+function renderOfficeBanner(app) {
+  const host = $('#office-banner');
+  if (!host) return;
+  clear(host);
+  const s = app.store.state;
+  if (s.isDemo) {
+    host.appendChild(h('div', { class: 'banner' },
+      h('span', {}, 'البيانات الحالية تجريبية ومعلّمة، وتقدر تمسحها أو تعدّلها من الإعدادات.'),
+      h('button', { class: 'mini-btn', type: 'button', onclick: () => app.go('settings') }, 'الإعدادات')));
+  }
+}
+
+// ===== main.js =====
+// main.js — boot, navigation and the app bar.
+
+
+
+
+
+const store = createStore(window.localStorage);
+const app = { store, tab: 'office', filters: { dept: '', owner: '', q: '' } };
+
+const TABS = [
+  { id: 'office', label: 'المكتب', icon: '🏢' },
+  { id: 'tasks', label: 'المهام', icon: '🗂' },
+  { id: 'today', label: 'اليوم', icon: '⏱' },
+  { id: 'team', label: 'الفريق', icon: '👥' },
+  { id: 'leads', label: 'العملاء', icon: '🤝', hide: () => !canSeeLeads(store.state) },
+  { id: 'settings', label: 'الإعدادات', icon: '⚙', hide: () => !canEdit(store.state) },
+];
+
+function viewerLabel(s) {
+  const v = s.viewer || { mode: 'owner' };
+  if (v.mode === 'owner') return 'المالك';
+  if (v.mode === 'client') return 'عميل';
+  const m = s.members.find(x => x.id === v.memberId);
+  return m ? m.name : 'عضو فريق';
+}
+
+function buildNav() {
+  const bar = $('#tabbar');
+  clear(bar);
+  TABS.forEach(t => {
+    if (t.hide && t.hide()) return;
+    const b = h('button', {
+      class: 'nav-btn' + (app.tab === t.id ? ' active' : ''),
+      type: 'button',
+      onclick: () => app.go(t.id),
+    }, h('span', { class: 'nav-icon' }, t.icon), h('span', { class: 'nav-label' }, t.label));
+    bar.appendChild(b);
+  });
+}
+
+function updateSaveChip() {
+  const el = $('#saveChip');
+  if (!el) return;
+  const err = store.saveError;
+  if (err) { el.textContent = 'الحفظ متوقف'; el.className = 'save-chip err'; el.title = err; return; }
+  const t = store.lastSaved;
+  el.className = 'save-chip';
+  el.textContent = t ? 'محفوظ ' + t.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : 'الحفظ شغال';
+}
+
+app.go = function go(id) {
+  app.tab = id;
+  TABS.forEach(t => {
+    const sec = document.getElementById('tab-' + t.id);
+    if (sec) sec.classList.toggle('active', t.id === id);
+  });
+  buildNav();
+  if (id === 'office' && app.scene) {
+    requestAnimationFrame(() => { app.scene.resize(); app.scene.start(); });
+  } else if (app.scene) {
+    app.scene.stop();
+  }
+  app.render();
+};
+
+app.render = function render() {
+  const s = store.state;
+  $('#companyName').textContent = s.company || 'مقر افتراضي';
+  $('#viewerChip').textContent = viewerLabel(s);
+  updateSaveChip();
+  buildNav();
+  const root = document.getElementById('tab-' + app.tab);
+  if (!root) return;
+  if (app.tab === 'office') {
+    renderOfficeBanner(app);
+    if (app.scene) { app.scene.setQuality(s.settings.quality === 'low' ? 'low' : 'auto'); app.scene.refresh(); }
+  } else if (app.tab === 'tasks') renderTasks(app, root);
+  else if (app.tab === 'today') renderToday(app, root);
+  else if (app.tab === 'team') renderTeam(app, root);
+  else if (app.tab === 'leads') renderLeads(app, root);
+  else if (app.tab === 'settings') renderSettings(app, root);
+};
+
+$('#viewerChip').addEventListener('click', () => {
+  const s = store.state;
+  if (canEdit(s)) { app.go('settings'); return; }
+  openSheet({
+    title: 'انت بتشوف التطبيق كـ',
+    subtitle: viewerLabel(s),
+    body: h('div', { class: 'stack' },
+      h('p', { class: 'note' }, 'العرض ده محدود بالصلاحيات. تقدر تطلب من مالك المقر يوسّع صلاحيتك.')),
+  });
+});
+
+$('#saveChip').addEventListener('click', () => {
+  openSheet({
+    title: 'الحفظ',
+    body: h('div', { class: 'stack' },
+      h('p', { class: 'note' }, store.saveError
+        ? 'الحفظ على المتصفح ده مش شغال: ' + store.saveError
+        : 'كل التعديلات بتتحفظ على المتصفح ده لوحده (تخزين محلي). لو فتحت التطبيق من جهاز تاني هتلاقي نسخة فاضية، وتقدر تنقل البيانات بنسخة احتياطية من الإعدادات.'),
+      h('p', { class: 'note' }, 'آخر حفظ: ' + (store.lastSaved ? store.lastSaved.toLocaleString('ar-EG') : 'لسه مفيش تعديل.'))),
+  });
+});
+
+store.subscribe(() => { updateSaveChip(); app.render(); });
+bindSheetDismiss();
+
+// keep the last state on disk when the tab goes away
+document.addEventListener('visibilitychange', () => { if (document.hidden) store.saveNow(); });
+window.addEventListener('pagehide', () => store.saveNow());
+
+setupOffice(app);
+app.render();
+if (app.tab === 'office') app.scene.start();
+window.__voffice = app;
+
+</script>
+</body>
+</html>
