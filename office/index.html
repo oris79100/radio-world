@@ -81,7 +81,7 @@ canvas#stage { display: block; width: 100%; height: 100%; touch-action: none; }
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); min-width: 74px;
 }
 .joystick {
-  position: absolute; bottom: 16px; inset-inline-start: 16px;
+  position: absolute; bottom: 16px; left: 16px; right: auto;
   width: 108px; height: 108px; border-radius: 50%;
   background: rgba(255, 255, 255, 0.35);
   border: 2px solid rgba(255, 255, 255, 0.8);
@@ -93,7 +93,7 @@ canvas#stage { display: block; width: 100%; height: 100%; touch-action: none; }
   transition: transform 0.05s linear;
 }
 .hud-hint {
-  position: absolute; top: 50px; inset-inline-start: 10px; max-width: 62%;
+  position: absolute; top: 50px; inset-inline-start: 10px; max-width: 56%;
   font-size: 11px; color: var(--ink2);
   background: rgba(255, 255, 255, 0.8); padding: 4px 8px; border-radius: 8px;
 }
@@ -313,6 +313,13 @@ textarea.input { resize: vertical; }
 .toast.show { opacity: 1; transform: translateY(0); }
 .toast.err { background: var(--red); }
 .confirm-text { font-size: 14px; margin: 0; }
+
+@media (max-width: 430px) {
+  .hud-hint { font-size: 10px; max-width: 50%; }
+  .hud-btn { padding: 6px 10px; font-size: 11px; min-width: 64px; }
+  .joystick { width: 96px; height: 96px; }
+  .joy-knob { width: 40px; height: 40px; }
+}
 
 </style>
 </head>
@@ -1388,7 +1395,7 @@ function createScene({ canvas, joystick, getState, onPick, onHud }) {
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    f = Math.max(W, H) * 0.66;
+    f = W < H ? W * 1.02 : H * 1.6;
   }
 
   function step(ts) {
@@ -2437,4 +2444,4 @@ window.__voffice = app;
 
 </script>
 </body>
-               </html>
+  </html>
