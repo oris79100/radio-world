@@ -1000,7 +1000,7 @@ function shade(hex, f) {
 
 function createScene({ canvas, joystick, getState, onPick, onHud }) {
   const ctx = canvas.getContext('2d');
-  const cam = { x: 9.5, y: 1.65, z: 8.6, yaw: 0.12 };
+  const cam = { x: 8.6, y: 1.65, z: 7.8, yaw: -0.62 };
   let W = 1, H = 1, f = 500, dpr = 1;
   let mode = '3d';
   let quality = 'auto';
@@ -1035,12 +1035,13 @@ function createScene({ canvas, joystick, getState, onPick, onHud }) {
     // floor
     quad([R.x0, 0, R.z0], [R.x1, 0, R.z0], [R.x1, 0, R.z1], [R.x0, 0, R.z1], '#e7dccd', -0.9);
     // walls (front wall split around the door)
-    quad([R.x0, 0, R.z0], [R.x1, 0, R.z0], [R.x1, R.h, R.z0], [R.x0, R.h, R.z0], '#efe9e3', 0.4);
-    quad([R.x0, 0, R.z1], [DOOR.x0, 0, R.z1], [DOOR.x0, R.h, R.z1], [R.x0, R.h, R.z1], '#efe9e3', 0.4);
-    quad([DOOR.x1, 0, R.z1], [R.x1, 0, R.z1], [R.x1, R.h, R.z1], [DOOR.x1, R.h, R.z1], '#efe9e3', 0.4);
-    quad([DOOR.x0, 2.3, R.z1], [DOOR.x1, 2.3, R.z1], [DOOR.x1, R.h, R.z1], [DOOR.x0, R.h, R.z1], '#efe9e3', 0.4);
-    quad([R.x0, 0, R.z0], [R.x0, 0, R.z1], [R.x0, R.h, R.z1], [R.x0, R.h, R.z0], '#e9e2db', 0.4);
-    quad([R.x1, 0, R.z0], [R.x1, 0, R.z1], [R.x1, R.h, R.z1], [R.x1, R.h, R.z0], '#e9e2db', 0.4);
+    quad([R.x0, 0, R.z0], [R.x1, 0, R.z0], [R.x1, R.h, R.z0], [R.x0, R.h, R.z0], '#eae1d8', 0.4);
+    quad([R.x0, R.h - 0.18, R.z0 + 0.01], [R.x1, R.h - 0.18, R.z0 + 0.01], [R.x1, R.h, R.z0 + 0.01], [R.x0, R.h, R.z0 + 0.01], '#d3c8bd', 0.5);
+    quad([R.x0, 0, R.z1], [DOOR.x0, 0, R.z1], [DOOR.x0, R.h, R.z1], [R.x0, R.h, R.z1], '#e7ded4', 0.4);
+    quad([DOOR.x1, 0, R.z1], [R.x1, 0, R.z1], [R.x1, R.h, R.z1], [DOOR.x1, R.h, R.z1], '#e7ded4', 0.4);
+    quad([DOOR.x0, 2.3, R.z1], [DOOR.x1, 2.3, R.z1], [DOOR.x1, R.h, R.z1], [DOOR.x0, R.h, R.z1], '#e7ded4', 0.4);
+    quad([R.x0, 0, R.z0], [R.x0, 0, R.z1], [R.x0, R.h, R.z1], [R.x0, R.h, R.z0], '#e3dad1', 0.4);
+    quad([R.x1, 0, R.z0], [R.x1, 0, R.z1], [R.x1, R.h, R.z1], [R.x1, R.h, R.z0], '#e3dad1', 0.4);
     // baseboards
     quad([R.x0, 0, R.z0 + 0.02], [R.x1, 0, R.z0 + 0.02], [R.x1, 0.16, R.z0 + 0.02], [R.x0, 0.16, R.z0 + 0.02], '#d9cfc5', -0.6);
     // task board
@@ -2435,4 +2436,4 @@ window.__voffice = app;
 
 </script>
 </body>
-</html>
+               </html>
